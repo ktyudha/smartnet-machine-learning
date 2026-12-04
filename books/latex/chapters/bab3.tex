@@ -1,0 +1,160 @@
+%% BAB 3 - dihasilkan oleh books/scripts/docx_to_latex.py dari docx revisi
+\chapter{DESAIN SISTEM}
+\section{DESKRIPSI SOLUSI}
+Solusi yang ditawarkan adalah sistem keputusan \textit{real-time} untuk jaringan LoRa \textit{multihop} yang dibangun di atas model \textit{Decision Tree Classifier}. Inti solusi ini adalah memanfaatkan \textit{Decision Tree}, yang memiliki waktu inferensi sangat cepat, untuk memprediksi kategori kualitas link pada pembacaan berikutnya (\textit{Excellent}, \textit{Good}, \textit{Fair}, \textit{Weak}, atau \textit{Poor}) dari tren tiga pembacaan RSSI dan SNR terakhir. Hasil prediksi ini kemudian digunakan oleh algoritma keputusan aktivasi relay yang dilengkapi \textit{hysteresis} untuk menentukan kapan relay diaktifkan atau dinonaktifkan, sehingga relay tidak berpindah status hanya karena satu prediksi yang berfluktuasi. Dengan skema ini, sistem diharapkan menjaga keandalan transmisi data sekaligus mengendalikan relay yang tidak dibutuhkan dalam mode hemat daya.
+
+\section{PERANCANGAN SISTEM}
+Pada perancangan desain sistem ini menjelaskan urutan proses teknis yang terbagi menjadi tiga bagian yaitu, Akuisisi Data, Pemrosesan Machine Learning dan Pengambilan Keputusan, serta Implementasi Aksi pada Jaringan LoRa. Tahapan ini bertujuan untuk memastikan keputusan aktivasi relay dilakukan secara real-time dan proaktif.
+
+Sistem ini dirancang menggunakan topologi jaringan LoRa Multihop untuk memperluas jangkauan komunikasi data. Secara garis besar arsitektur sistem dibagi menjadi empat blok yaitu, \textit{Lora Node, LoRa Relay, LoRa Gateway,} dan Server. Desain arsitektur sistem secara kesulurhan ditunjukkan pada Gambar berikut.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=12.0cm]{assets/doc/img12.png}
+  \caption{Desain Arsitektur Secara Keseluruhan}
+  \label{fig:3.1}
+\end{figure}
+
+Berdasarkan Gambar~\ref{fig:3.1}, mekanisme kerja sistem dapat diuraikan ke dalam tahapan-tahapan yang berfokus pada Monitoring kualitas link dan pengambilan keputusan proaktif sebagai berikut:
+
+\begin{itemize}[leftmargin=*]
+  \item Blok \textit{LoRa Node}, Blok ini berfungsi sebagai unit pengambil data utama yang ditempatkan di lahan pertanian. Perangkat keras \textit{LoRa Node} dibangun berbasis mikrokontroler ESP32 yang terintegrasi dengan modul komunikasi radio RFM95. Unit ini bertugas mengakuisisi data parameter lingkungan secara \textit{real-time} melalui serangkaian sensor, meliputi sensor NPK, sensor \textit{Soil Moisture}, serta sensor BME280. Data yang telah dibaca kemudian ditransmisikan secara nirkabel menggunakan protokol LoRa.
+  \item Blok LoRa Relay, blok ini untuk menjamin stabilitas pengiriman data pada jarak jauh, sistem menerapkan mekanisme relay. Paket data dari node diterima terlebih dahulu oleh LoRa Relay untuk diteruskan (\textit{forwarding}) menuju LoRa Gateway. Selain itu juga mengeksekusi instruksi aktivasi/non-aktivasi yang diterima oleh LoRa Gateway.
+  \item Blok LoRa Gateway, blok ini berfungsi menerima data sensor, RSSI, SNR dari pengirim ke Server menggunakan protokol MQTT.
+  \item Blok Server, berfungsi menerima data via MQTT. Menjalankan model \textit{decision tree} untuk prediksi dalam Menentukan keputusan aktivasi/non-aktivasi. Mengirimkan instruksi untuk relay melalui gateway.
+\end{itemize}
+Berikut Gambar merupakan \textit{flowchart} dari sistem yang akan dibuat.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=7.8cm]{assets/doc/img13.jpg}
+  \caption{\textit{Flowchart} sistem}
+  \label{fig:3.2}
+\end{figure}
+
+Perancangan logika program pada sistem ini digambarkan melalui \textit{flowchart} yang ditunjukkan pada Gambar~\ref{fig:3.2} . Alur kerja perangkat lunak sistem ini didasarkan pada siklus monitoring-prediksi-keputusan yang bertujuan untuk memastikan keandalan link (RSSI dan SNR) secara proaktif. Alur kerja dimulai dengan tahapan akuisisi data kualitas link, di mana LoRa Node melakukan monitoring dan pengukuran RSSI dan SNR dari link komunikasi pada waktu saat ini (\textit{t}). Data primer ini beserta \textit{timestamp} kemudian ditransmisikan menuju Gateway yang bertugas mengunggahnya ke server via MQTT untuk sinkronisasi data riwayat. Tahapan berikutnya adalah proses analisis dan prediksi cerdas yang dieksekusi di Server. Di sini, model \textit{Decision Tree Regressor} diimplementasikan, mengambil data link saat ini (\textit{t}) untuk memprediksi nilai RSSI dan SNR pada periode waktu berikutnya (\textit{t} + 1). Berdasarkan hasil prediksi tersebut, sistem melakukan pengambilan keputusan logika: apabila hasil prediksi \textit{Decision Tree} menunjukkan link akan jatuh ke kondisi Kritis RSSI $\leq$ -120 dBm atau SNR $\leq$ -13 dB, Server mengirimkan instruksi "aktivasi relay". Sebaliknya, apabila hasil prediksi positif atau RSSI > -30 dBm, Server mempertahankan status ``non-aktivasi relay'' untuk mengoptimalkan efisiensi energi. Rangkaian proses ini diakhiri dengan Relay Node mengeksekusi instruksi kontrol yang diterima dari Gateway, sebelum sistem kembali ke tahap akuisisi data untuk memulai siklus monitoring berikutnya.
+
+\subsection{Perancangan Perangkat Keras}
+Pada perancangan perangkat keras terdapat tiga bagian utama, yaitu Lora \textit{node}, Lora \textit{relay}, dan LoRa \textit{gateway}. LoRa \textit{node} terdiri dari sensor-sensor yang digunakan, sedangkan LoRa \textit{relay} terdiri dari modul LoRa untuk menerima data dari Lora \textit{node} kemudian meneruskan ke LoRa \textit{gateway}. Sedangkan \textit{gateway} berisi module LoRa yang digunakan untuk menerima data dari lora \textit{node} serta mengirim ke Server untuk proses prediksi/klasifikasi\textit{.}
+
+\subsubsection{LoRa \textit{Node}}
+Pada LoRa \textit{node} dilakukan perangkaian alat yang terdiri dari module RFM95 dengan MCU ESP32, disertai sensor soil moisture, sensor NPK, BME280 yang terhubung menggunakan kabel jumper. Sensor ini akan mendeteksi data sensor pada tanah yang selanjutnya diproses oleh \textit{microcontroller} dan dikirimkan ke \textit{destination}.
+
+\subsubsection{LoRa \textit{Relay}}
+Pada LoRa \textit{relay} menggunakan module RAK 3172 Breakout Board yang dioperasikan secara standalone. Pada LoRa \textit{relay} dikonfigurasi dapat komunikasi \textit{point to point} dengan LoRa \textit{node} maupun dengan LoRa \textit{gateway} untuk meneruskan data dari LoRa \textit{node} ke LoRa \textit{gateway} apabila dalam kondisi ``aktivasi relay'' .
+
+\subsubsection{LoRa \textit{Gateway}}
+Pada LoRa \textit{gateway} dilakukan perangkaian alat yang terdiri dari modul LoRa RAK3172 \textit{Breakout Board} yang dioperasikan melalui Raspberry Pi. LoRa ini dikonfigurasi pada frekuensi 868 MHz dengan \textit{spreading factor} 7 dan \textit{bandwidth} 125 kHz, sehingga dapat menerima data yang dikirimkan secara \textit{broadcast} oleh LoRa \textit{node} maupun oleh LoRa \textit{relay} ketika dalam kondisi ``aktivasi relay''.
+
+\subsection{Perancangan Server}
+Perancangan server terdiri dari layanan protokol MQTT, Database, dan Pemodelan \textit{Decision Tree Engine}. Perancangan Server bertanggung jawab mengubah data kualitas link \textit{raw} RSSI / SNR dari \textit{gateway} menjadi intruksi kontrol proaktif bagi Lora \textit{relay.}
+
+\subsubsection{Layanan MQTT Broker}
+Instalasi dan konfigurasi MQTT dan memastikan bisa diakses oleh public namun tetap butuh \textit{authorization} atau akses. Kemudian membuat topic untuk menerima data mentah, dan topic untuk mengirim perintah hasil prediksi RSSI/SNR. Lora \textit{gateway} dapat saling mengirim dan menerima data dengan server melalui topic yang telah dibuat.
+
+\subsubsection{Perancangan Database}
+Database diperlukan untuk menyimpan seluruh dataset riwayat kualitas \textit{link} dan menyediakan data real-time untuk model prediksi.
+
+\begin{table}[H]
+  \centering
+  \caption{Rancangan Basis Data}
+  \label{tab:3.1-1}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[17,c,m] X[22,c,m] X[17,c,m]}, hlines, vlines}
+    \textbf{Tabel} & \textbf{Column} & \textbf{Tipe Data} \\
+    \SetCell[r=7,c=1]{c} link\_log & rssi & \textit{double} \\
+     & snr & \textit{double} \\
+     & src\_address & \textit{string} \\
+     & dst\_address & \textit{string} \\
+     & recorded\_at & \textit{timestamp} \\
+     & created\_at & \textit{timestamp} \\
+     & updated\_at & \textit{timestamp} \\
+  \end{tblr}
+\end{table}
+
+\subsection{Perancangan Algoritma Decision Tree}
+Perancangan algoritma Decision Tree pada penelitian ini bertujuan untuk membangun mekanisme pengambilan keputusan yang bersifat prediktif dan proaktif terhadap kualitas link komunikasi LoRa. Model ini digunakan untuk memprediksi kondisi RSSI dan SNR pada periode waktu berikutnya \textit{(t + 1)} berdasarkan data historis, sehingga sistem dapat menentukan kebutuhan aktivasi relay sebelum terjadi kegagalan komunikasi.
+
+\subsubsection{Definisi Variabel Input dan Output}
+Model Decision Tree dirancang dengan menggunakan parameter kualitas link sebagai variabel utama. Variabel input \textit{(feature set)} yang digunakan pada model ini terdiri dari:
+
+\begin{itemize}[leftmargin=*]
+  \item RSSI$(t_2)$, RSSI$(t_1)$, RSSI$(t_0)$: tiga nilai \textit{Received Signal Strength Indicator} terakhir dalam satuan dBm, dengan $t_2$ pembacaan terlama dan $t_0$ pembacaan terbaru.
+  \item SNR$(t_2)$, SNR$(t_1)$, SNR$(t_0)$: tiga nilai \textit{Signal to Noise Ratio} terakhir dalam satuan dB.
+  \item Fitur selisih ($\Delta$RSSI dan $\Delta$SNR antarpembacaan, masing-masing dua nilai) yang merepresentasikan tren perubahan kualitas link, sehingga total fitur berjumlah sepuluh.
+\end{itemize}
+Sementara itu, variabel keluaran (\textit{target}) adalah kategori kualitas link pada pembacaan berikutnya ($t+1$), yaitu \textit{Excellent}, \textit{Good}, \textit{Fair}, \textit{Weak}, atau \textit{Poor}. Model tidak mengendalikan relay secara langsung; kategori ini diteruskan ke algoritma keputusan aktivasi relay.
+
+\subsubsection{Pra-pemrosesan Data}
+Data kualitas link yang diperoleh dari gateway disimpan ke dalam basis data sebagai data deret waktu \textit{(time-series)}. Sebelum digunakan sebagai data latih, dilakukan beberapa tahap pra-pemrosesan, meliputi:
+
+\begin{itemize}[leftmargin=*]
+  \item Pembersihan Data (Data Cleaning) yaitu, Menghapus data duplikat dan data yang tidak lengkap (missing value) untuk memastikan kualitas dataset.
+  \item Penyusunan data \textit{time-series}, yaitu data RSSI dan SNR disusun berurutan berdasarkan \textit{timestamp} untuk membentuk jendela tiga pembacaan ($t_2$, $t_1$, $t_0$) yang diberi label kategori kualitas link pada pembacaan berikutnya ($t+1$).
+\end{itemize}
+\subsubsection{Pemodelan Decision Tree Classifier}
+Pada penelitian ini digunakan algoritma \textit{Decision Tree Classifier}, karena model ini mampu menangkap pola non-linear antar variabel tanpa memerlukan asumsi distribusi data tertentu dan hasil keputusannya dapat ditelusuri. \textit{Decision Tree} membagi ruang data secara rekursif berdasarkan nilai ambang fitur masukan. Setiap \textit{internal node} merepresentasikan kondisi logika pada satu fitur, sedangkan \textit{leaf node} menghasilkan kelas kualitas link yang diprediksi pada $t+1$.
+
+\subsubsection{Logika Pengambilan Keputusan Aktivasi Relay}
+Hasil prediksi kategori kualitas link dari model \textit{Decision Tree} digunakan sebagai dasar keputusan relay. Kategori \textit{Weak} dan \textit{Poor} menghendaki relay ``ON'' (aktivasi relay), sedangkan kategori \textit{Excellent}, \textit{Good}, dan \textit{Fair} menghendaki relay ``OFF'' (non-aktivasi relay). Agar satu prediksi yang berfluktuasi tidak langsung mengubah status relay, digunakan \textit{hysteresis} dengan nilai $H = 2$: status relay hanya berganti setelah dua prediksi berturut-turut menghendaki arah yang sama. Dengan demikian status relay mengikuti kecenderungan kualitas link, bukan satu pembacaan tunggal.
+
+\section{VARIABEL DAN TEKNIK PENGUMPULAN DATA}
+Bagian ini menjabarkan variabel-variabel penelitian yang digunakan serta metode pengumpulan data untuk pembentukan dataset pelatihan model \textit{Decision Tree} dalam sistem prediksi kualitas link komunikasi LoRa.
+
+\subsection{Variabel penelitian}
+\subsubsection{Variabel Bebas (\textit{Independent Variables})}
+Merupakan data masukan yang mempengaruhi hasil prediksi kualitas link komunikasi. Variabel ini meliputi nilai RSSI dan SNR pada tiga pembacaan terakhir beserta selisih antar pembacaan tersebut.
+
+\subsubsection{Variabel Terikat (\textit{Dependent Variables})}
+Variabel terikat merupakan luaran sistem yang menjadi dasar pengambilan keputusan, yaitu kategori kualitas link pada pembacaan berikutnya ($t+1$) dan status aktivasi relay (kelas 0: non-aktivasi relay; kelas 1: aktivasi relay) yang diturunkan dari kategori tersebut.
+
+\subsection{Teknik Pengumpulan Data}
+Data dikumpulkan melalui proses monitoring kualitas link komunikasi LoRa secara langsung pada sistem yang telah dirancang. Pengambilan data dilakukan menggunakan LoRa Node dan LoRa Gateway yang saling berkomunikasi dalam skema point-to-point maupun melalui relay.
+
+Parameter RSSI dan SNR direkam secara periodik dan dikirimkan oleh \textit{gateway} ke server melalui protokol MQTT. Seluruh data yang diterima disimpan ke dalam \textit{database} sebagai riwayat kualitas link. Data pengukuran ini dipakai untuk menganalisis kualitas link dan perilaku relay serta sebagai acuan kalibrasi batas kategori, sedangkan dataset pelatihan model dibangkitkan dengan simulator yang dijelaskan pada Subbab 4.2.
+
+\section{SKENARIO PENGUJIAN DAN ANALISIS}
+\subsection{Pengujian Perangkat dan Sistem}
+Pengujian perangkat dilakukan untuk memastikan seluruh komponen sistem berfungsi dengan baik sebelum dilakukan pengujian algoritma. Pengujian ini meliputi sensor, modul komunikasi, serta integrasi antar perangkat.
+
+\subsubsection{Pengujian Kinerja Sensor}
+Pengujian sensor dilakukan pada sensor \textit{Soil Moisture}, sensor NPK, dan sensor BME280 untuk memastikan pembacaan data sesuai dengan kondisi lingkungan. Pengujian dilakukan dengan membandingkan hasil pembacaan sensor yang ditampilkan pada terminal sistem dengan kondisi aktual di lapangan.
+
+\subsubsection{Pengujian Pengiriman Data}
+Pengujian ini bertujuan untuk memastikan data sensor yang dikirim oleh LoRa Node dapat diterima dengan baik oleh LoRa Gateway, baik melalui komunikasi langsung maupun melalui LoRa Relay. Data yang diterima kemudian dikirim ke server dan disimpan dalam database.
+
+\subsubsection{Pengujian Integrasi Sistem}
+Pengujian integrasi dilakukan untuk memastikan bahwa \textit{LoRa Node}, \textit{LoRa Relay}, \textit{LoRa Gateway}, dan Server dapat bekerja secara terintegrasi. Pada pengujian ini, \textit{node}, \textit{relay}, dan \textit{gateway} ditempatkan pada jarak tertentu untuk mengamati keberhasilan transmisi data dan jangkauan komunikasi sistem.
+
+\subsection{Pengujian Performa Komunikasi LoRa}
+Pengujian performa komunikasi dilakukan untuk menganalisis kualitas link LoRa pada berbagai kondisi lingkungan.
+
+\subsubsection{Pengujian Direct dan Multihop}
+Pengujian ini membandingkan performa komunikasi antara komunikasi langsung (\textit{direct}) dan komunikasi \textit{multihop} dengan \textit{relay}. Parameter yang dianalisis ialah nilai RSSI.
+
+\subsubsection{Pengujian \textit{Line of Sight} (LOS) dan \textit{Non-Line of Sight} (NLOS)}
+Pengujian ini bertujuan untuk mengetahui pengaruh kondisi LoS dan NLoS terhadap kualitas komunikasi LoRa berbasis multihop. Arsitektur jaringan terdiri dari LoRa Node sebagai pengirim, LoRa Relay sebagai penerus sinyal atas perintah gateway, dan LoRa Gateway sebagai penerima sekaligus pengendali relay.
+
+Pengujian dilakukan pada dua kondisi. Pada kondisi LoS, tidak terdapat penghalang fisik di antara perangkat sehingga sinyal merambat secara langsung. Pada kondisi NLoS, terdapat penghalang fisik berupa dinding beton pada kedua segmen, yaitu antara node--relay dan relay--gateway. Pada kedua kondisi, jarak antar perangkat divariasikan untuk menganalisis pengaruhnya terhadap nilai RSSI yang diterima. Skenario bisa dilihat pada Gambar~\ref{fig:3.3} dibawah ini.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=12.0cm]{assets/doc/img14.png}
+  \caption{Skenario pengujian LoS \& NLoS}
+  \label{fig:3.3}
+\end{figure}
+
+\subsection{Pengujian Kinerja Algoritma Decision Tree}
+Tahap terakhir dari perancangan sistem adalah perencanaan pengujian untuk memvalidasi kinerja solusi yang dibangun. Pengujian difokuskan pada keandalan algoritma \textit{Decision Tree} dalam mengklasifikasikan kualitas link komunikasi LoRa serta kestabilan keputusan aktivasi relay.
+
+Metode evaluasi yang digunakan adalah Confusion Matrix. Metode ini memetakan hasil prediksi sistem terhadap kondisi aktual di lapangan ke dalam empat kuadran: True Positive (TP), True Negative (TN), False Positive (FP), dan False Negative (FN).
+
+Berdasarkan nilai-nilai dalam matriks tersebut, performa sistem diukur menggunakan parameter Akurasi. Akurasi merepresentasikan persentase total prediksi yang benar dari keseluruhan data uji. Rumus perhitungan akurasi ditunjukkan pada persamaan berikut.
+
+\begin{equation}
+  \text{Akurasi} = \frac{\sum_k TP_k}{N} \times 100\%
+  \label{eq:akurasi}
+\end{equation}
+Hasil perhitungan ini dianalisis untuk menentukan apakah model yang dibangun layak digunakan sebagai dasar keputusan relay pada jaringan LoRa.
+

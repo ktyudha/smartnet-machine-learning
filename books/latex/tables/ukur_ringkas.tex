@@ -1,0 +1,18 @@
+\begin{table}[H]
+  \centering
+  \caption{Ringkasan hasil pengukuran RSSI dan SNR pada setiap jarak dan kondisi}
+  \label{tab:ukur_ringkas}
+  \scriptsize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tblr}{width=\linewidth, colspec={X[c] X[c] X[c] X[c] X[c] X[c] X[c] X[c] X[c]}, hlines, vlines}
+    \textbf{Kondisi} & \textbf{Jarak (m)} & \textbf{Sesi} & \textbf{N} & \textbf{Durasi (s)} & \textbf{RSSI rerata $\pm$ std (dBm)} & \textbf{RSSI min/med/maks} & \textbf{SNR rerata $\pm$ std (dB)} & \textbf{SNR min/maks} \\
+    LOS & 50 & 1 & 104 & 109 & -79,4 $\pm$ 4,3 & -91 / -79 / -71 & 12,4 $\pm$ 0,5 & 11 / 13 \\
+    LOS & 100 & 1 & 91 & 98 & -91,2 $\pm$ 4,5 & -110 / -90 / -84 & 11,6 $\pm$ 1,8 & 1 / 13 \\
+    LOS & 150 & 1 & 114 & 176 & -87,2 $\pm$ 2,4 & -103 / -87 / -84 & 12,0 $\pm$ 1,1 & 3 / 13 \\
+    NLOS & 50 & 3 & 457 & 1514 & -109,9 $\pm$ 3,6 & -115 / -111 / -89 & -1,1 $\pm$ 5,6 & -10 / 12 \\
+    NLOS & 100 & 1 & 256 & 447 & -108,7 $\pm$ 5,5 & -115 / -110 / -86 & -0,6 $\pm$ 7,0 & -10 / 13 \\
+    NLOS & 150 & 1 & 268 & 615 & -110,5 $\pm$ 4,0 & -115 / -112 / -95 & -1,2 $\pm$ 5,5 & -10 / 12 \\
+    NLOS (simulasi) & 200 & 1 & 752 & 997 & -112,0 $\pm$ 3,2 & -118 / -112 / -101 & -3,0 $\pm$ 4,5 & -10 / 12 \\
+  \end{tblr}
+  \par\smallskip{\footnotesize Baris simulasi bersifat sintetis (bukan pengukuran lapangan).}
+\end{table}

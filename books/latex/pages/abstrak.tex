@@ -1,0 +1,41 @@
+%============================================================
+% HALAMAN ABSTRAK  (halaman iii)
+%============================================================
+\cleardoublepage
+\chapter*{ABSTRAK}
+\addcontentsline{toc}{chapter}{ABSTRAK}
+\thispagestyle{fancy}
+
+Jaringan LoRa banyak dipakai untuk memantau lahan pertanian, tetapi kualitas link-nya
+berubah menurut jarak dan halangan sehingga mekanisme aktivasi relay yang statis kurang
+efisien. Permasalahan penelitian ini adalah bagaimana mengklasifikasikan kualitas link dari
+nilai RSSI dan SNR, lalu menjadikannya dasar keputusan aktivasi relay yang stabil pada
+jaringan LoRa \textit{multihop}.
+
+Penelitian ini mengajukan model \textit{Decision Tree} yang memprediksi kategori kualitas link
+pada pembacaan berikutnya, yaitu \textit{Excellent}, \textit{Good}, \textit{Fair}, \textit{Weak},
+atau \textit{Poor}, dari tiga pembacaan RSSI dan SNR terakhir beserta empat fitur selisih.
+Kategori \textit{Weak} dan \textit{Poor} menghendaki relay aktif, dan perubahan status relay
+diredam dengan \textit{hysteresis} sehingga baru berganti setelah dua prediksi berturut-turut
+searah. Model dilatih dengan 8.550 baris dataset sintetis yang dikalibrasi dari data lapangan,
+dengan label berdasarkan batas RSSI yang dikoreksi SNR. \textit{Gateway} berbasis Raspberry Pi
+dan modul RAK3172 menerima data dari \textit{node} maupun relay, meneruskannya ke server
+melalui MQTT, dan mengirim perintah relay. Sistem diuji melalui pengukuran RSSI dan SNR pada
+jarak 50 sampai 200 m pada kondisi \textit{line of sight} dan \textit{non-line of sight},
+sedangkan implementasi model divalidasi dengan perhitungan manual.
+
+Model dengan kedalaman maksimum 7 mencapai akurasi 79,47\% dan \textit{F1-score} makro 0,795
+pada data uji. Penelusuran pohon secara manual menghasilkan prediksi yang sama pada 1.710 dari
+1.710 sampel, dan sebagai keputusan relay 95,0\% prediksi benar. \textit{Hysteresis} dengan
+$H = 2$ menurunkan pergantian relay sebesar 53\%, dari 2,69 menjadi 1,27 kali per sesi.
+Keunggulan waktu aktivasi dibandingkan sistem reaktif belum terbukti karena model 96,9\%
+bergantung pada pembacaan terkini. Pada pengukuran lapangan, RSSI rata-rata kondisi
+\textit{line of sight} berkisar $-79{,}4$ sampai $-91{,}2$ dBm, sedangkan kondisi
+\textit{non-line of sight} berkisar $-108{,}7$ sampai $-111{,}8$ dBm. Karena data latih bersifat
+sintetis, akurasi tersebut belum mewakili kondisi lapangan.
+
+\vspace{0.5cm}
+\noindent\textbf{Kata Kunci}
+
+\noindent LoRa, \textit{multihop}, kualitas link, \textit{Decision Tree}, RSSI, SNR,
+\textit{hysteresis}, aktivasi relay

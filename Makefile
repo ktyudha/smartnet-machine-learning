@@ -34,6 +34,10 @@ help:
 	@echo "  make report        Generate confusion matrix, feature importance, tree diagram -> reports/"
 	@echo "  make tune-report   Re-run GridSearchCV, save param search-space + sensitivity evidence -> reports/"
 	@echo "  make hysteresis-analysis   Simulate noisy sessions -> relay flap-count comparison -> reports/"
+	@echo "  make theory-reference  Acuan teori (link budget) vs pengukuran -> reports/theory_reference.md"
+	@echo "  make measurement-report  Tabel + grafik data pengukuran detail (LOS/NLOS per jarak) -> reports/"
+	@echo "  make manual-validation  Validasi perhitungan manual (tree walk, Gini, metrik, hysteresis) -> reports/manual_validation/"
+	@echo "  make simulate-uplink  Simulasi 200m -> CSV + publish MQTT. Contoh: make simulate-uplink COUNT=1000 INTERVAL=1"
 	@echo "  make predict-plot  Contoh: make predict-plot ARCHETYPE=degrading LENGTH=20 SEED=7 -> reports/figures/predict_trend.png"
 
 .PHONY: install
@@ -70,6 +74,25 @@ stop:
 .PHONY: logs
 logs:
 	tail -f run.log
+
+.PHONY: theory-reference
+theory-reference:
+	$(PYTHON_VENV) cli.py theory-reference
+
+.PHONY: measurement-report
+measurement-report:
+	$(PYTHON_VENV) cli.py measurement-report
+
+.PHONY: manual-validation
+manual-validation:
+	$(PYTHON_VENV) cli.py manual-validation
+
+COUNT ?= 1000
+INTERVAL ?= 1
+
+.PHONY: simulate-uplink
+simulate-uplink:
+	$(PYTHON_VENV) cli.py simulate-uplink --count $(COUNT) --interval $(INTERVAL) --publish
 
 .PHONY: ports
 ports:

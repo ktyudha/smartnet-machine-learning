@@ -1,0 +1,71 @@
+%% BAB 1 - dihasilkan oleh books/scripts/docx_to_latex.py dari docx revisi
+\chapter{PENDAHULUAN}
+\section{LATAR BELAKANG}
+Pertanian berperan penting dalam pemenuhan kebutuhan pangan dan keberlanjutan produksi, yang sangat dipengaruhi oleh kondisi lingkungan seperti ketersediaan air dan kesuburan tanah \cite{r1,r2}. Di lapangan, pengelolaan irigasi masih sering dilakukan secara manual dan berbasis intuisi, sehingga berpotensi menyebabkan over irrigation maupun under irrigation yang berdampak pada inefisiensi air dan penurunan kualitas pertumbuhan tanaman \cite{r3,r4}. Kondisi ini menegaskan pentingnya pemantauan lingkungan pertanian secara akurat dan berkelanjutan.
+
+Perkembangan Internet of Things (IoT) memungkinkan penerapan sistem monitoring pertanian berbasis sensor yang mampu mengukur kondisi lingkungan secara real-time \cite{r5}. Data sensor dikirimkan melalui jaringan komunikasi nirkabel menuju server untuk disimpan dan dianalisis. Teknologi LoRa banyak digunakan dalam sistem ini karena memiliki jangkauan komunikasi yang luas dengan konsumsi daya rendah, sehingga sesuai untuk area pertanian yang minim infrastruktur jaringan \cite{r6}.
+
+Namun demikian, performa komunikasi LoRa sangat dipengaruhi oleh kualitas link yang bersifat dinamis, seperti jarak, kondisi topografi, hambatan fisik, interferensi, dan cuaca. Studi terdahulu menunjukkan bahwa meskipun LoRa mampu menjangkau jarak hingga beberapa kilometer, tingkat keandalan komunikasi atau Packet Delivery Ratio (PDR) akan menurun secara signifikan pada jarak jauh \cite{r7}. Untuk mengatasi keterbatasan tersebut, pendekatan komunikasi multihop dengan node relay telah diterapkan dan terbukti mampu memperluas jangkauan serta meningkatkan reliabilitas jaringan.
+
+Pada penelitian sebelumnya di jenjang Diploma Tiga, penulis telah berhasil mengembahkan sistem multihop, namun mekanisme aktivasi relay masih bersifat statis dan belum mempertimbangkan dinamika kualitas link secara aktual. Pendekatan ini berpotensi menyebabkan penggunaan relay yang tidak optimal serta pemborosan energi\cite{r8}. Padahal, kualitas link LoRa dapat direpresentasikan melalui parameter RSSI dan SNR yang berubah secara temporal.
+
+Oleh karena itu, pada penelitian ini dilakukan pengembangan lebih lanjut dengan menambahkan pendekatan Machine Learning (ML) untuk memprediksi kualitas link LoRa berdasarkan data historis RSSI dan SNR. Prediksi ini digunakan sebagai dasar pengambilan keputusan aktivasi relay secara proaktif, sehingga sistem komunikasi menjadi lebih adaptif, efisien, dan andal. Diharapkan, integrasi ML pada jaringan LoRa multihop ini mampu meningkatkan reliabilitas transmisi data serta mendukung implementasi Smart Agriculture yang berkelanjutan.
+
+\section{PERMASALAHAN}
+Berdasarkan latar belakang yang telah dijelaskan, maka permasalahan dalam penelitian ini dapat dirumuskan sebagai berikut:
+
+\begin{itemize}[leftmargin=*]
+  \item Bagaimana memodelkan kualitas link pada jaringan LoRa yang dipengaruhi oleh parameter dinamis seperti RSSI, SNR, spreading factor, jarak, dan kondisi lingkungan?
+  \item Bagaimana memprediksi potensi degradasi kualitas link LoRa secara akurat sebelum terjadi packet loss menggunakan pendekatan Machine Learning?
+  \item Bagaimana menentukan waktu aktivasi relay secara adaptif berdasarkan hasil prediksi kualitas link sehingga komunikasi tetap andal dan efisien?
+  \item Bagaimana merancang mekanisme pengiriman data multihop yang mampu meminimalkan kehilangan paket dan konsumsi energi pada jaringan LoRa?
+  \item Bagaimana mengevaluasi performa model Machine Learning dalam mendukung keputusan aktivasi relay dibandingkan dengan metode konvensional berbasis threshold?
+\end{itemize}
+
+\ifbukupa
+\section{BATASAN MASALAH}
+
+Batasan masalah pada penelitian proyek akhir ini adalah sebagai berikut.
+
+\begin{enumerate}[label=\arabic*., leftmargin=*]
+  \item Komunikasi LoRa menggunakan mode \textit{point-to-point} (P2P) pada frekuensi 868 MHz
+    dengan \textit{spreading factor} 7 dan \textit{bandwidth} 125 kHz.
+  \item Kualitas link dinyatakan oleh RSSI dan SNR yang dicatat oleh \textit{gateway}, dan
+    diklasifikasikan ke dalam lima kategori, yaitu \textit{Excellent}, \textit{Good},
+    \textit{Fair}, \textit{Weak}, dan \textit{Poor}.
+  \item Algoritma pembelajaran mesin yang digunakan adalah \textit{Decision Tree}
+    (\textit{classifier}) dengan masukan tiga pembacaan RSSI dan SNR terakhir.
+  \item Dataset pelatihan dibangkitkan dengan simulator deret waktu yang dikalibrasi dari data
+    lapangan awal; data pengukuran lapangan dipakai untuk analisis dan pengujian.
+  \item Pengukuran lapangan dilakukan pada jarak 50, 100, 150, dan 200 m pada kondisi
+    \textit{line of sight} (LOS) dan \textit{non-line of sight} (NLOS), masing-masing satu sesi.
+  \item Keputusan aktivasi relay dilakukan di sisi \textit{gateway} dan dilengkapi
+    \textit{hysteresis}; pengukuran \textit{packet delivery ratio}, konsumsi energi, dan
+    \textit{latency} tidak termasuk dalam pengujian.
+\end{enumerate}
+
+\section{TUJUAN}
+Tujuan yang ingin dicapai dalam penelitian ini adalah sebagai berikut:
+
+\begin{itemize}[leftmargin=*]
+  \item Mengembangkan model prediksi kualitas link pada jaringan LoRa menggunakan algoritma machine learning dengan memanfaatkan parameter jaringan seperti RSSI, SNR, \textit{spreading factor, bandwidth, coding rate, packet delivery ratio}, serta faktor lingkungan.
+  \item Menerapkan metode klasifikasi untuk menentukan kondisi kualitas link \textit{(excellent, good, fair, poor)} secara real-time dan memprediksi kapan degradasi link akan terjadi.
+  \item Merancang mekanisme aktivasi relay yang adaptif dan proaktif berdasarkan hasil prediksi model machine learning guna meningkatkan keandalan komunikasi multihop.
+  \item Mengimplementasikan dan menguji sistem pada testbed jaringan LoRa yang melibatkan multiple end-nodes dan relay node yang dapat diaktifkan secara dinamis.
+  \item Mengevaluasi performa sistem berdasarkan peningkatan packet delivery ratio, efisiensi energi, dan penurunan latency dibandingkan metode konvensional berbasis threshold.
+\end{itemize}
+\section{MANFAAT}
+Hasil penelitian ini diharapkan memberikan manfaat sebagai berikut:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Bagi Masyarakat/Pengguna} : Meningkatkan keandalan sistem IoT pada berbagai aplikasi seperti smart agriculture, pemantauan lingkungan, dan sistem peringatan dini, sehingga informasi yang diterima lebih cepat, akurat, dan membantu pengambilan keputusan yang lebih baik.
+  \item \textbf{Bagi Dunia Industri dan Praktisi IoT} : Memberikan solusi optimasi komunikasi LoRa melalui pendekatan machine learning yang dapat meningkatkan packet delivery ratio, efisiensi energi, dan mengurangi biaya operasional. Penelitian ini dapat menjadi dasar pengembangan produk dan sistem IoT berskala besar yang membutuhkan komunikasi nirkabel yang stabil.
+  \item \textbf{Bagi Institusi Pendidikan} : Menambah sumber referensi ilmiah terkait integrasi teknologi LoRa dengan machine learning, serta memperkuat kapasitas riset pada bidang jaringan IoT dan kecerdasan buatan. Prototipe sistem yang dihasilkan dapat digunakan sebagai media pembelajaran dan praktikum.
+  \item \textbf{Bagi Peneliti} : Mengaplikasikan dan memperdalam pemahaman mengenai perancangan jaringan LoRa, pemrosesan data sensor, dan pengembangan model machine learning untuk prediksi kualitas link. Penelitian ini juga membuka peluang riset lanjutan di bidang optimasi komunikasi wireless.
+  \item \textbf{Bagi Pengembangan Ilmu Pengetahuan} : Memberikan kontribusi ilmiah berupa pendekatan baru dalam prediksi kualitas link pada jaringan LoRa, yang dapat dijadikan acuan untuk penelitian selanjutnya di bidang komunikasi nirkabel, jaringan IoT, dan sistem cerdas.
+\end{itemize}
+\section{SISTEMATIKA PENULISAN}
+Sistematika penulisan pada laporan proyek akhir ini disusun sebagai berikut:
+
+\input{\SistematikaFile}
+

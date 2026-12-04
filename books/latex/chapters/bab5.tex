@@ -1,0 +1,80 @@
+%============================================================
+% BAB 5: PENUTUP
+% Angka bersumber dari Bab 4 (reports/). Jika model dilatih ulang,
+% sesuaikan angka di sini.
+%============================================================
+\chapter{PENUTUP}
+
+Bab ini merangkum hasil penelitian dan menjawab permasalahan yang dirumuskan pada Bab 1,
+kemudian memberikan saran untuk pengembangan selanjutnya.
+
+\section{KESIMPULAN}
+
+Berdasarkan perancangan, eksperimen, dan analisis pada Bab 3 dan Bab 4, diperoleh
+kesimpulan sebagai berikut.
+
+\begin{enumerate}[label=\arabic*., leftmargin=*]
+  \item Kualitas link pada jaringan LoRa dapat dimodelkan sebagai lima kategori, yaitu
+    \textit{Excellent}, \textit{Good}, \textit{Fair}, \textit{Weak}, dan \textit{Poor}.
+    Kategori ditentukan dari batas RSSI yang dikoreksi dengan SNR, dan model memprediksi
+    kategori pada pembacaan berikutnya dari tiga pembacaan RSSI dan SNR terakhir beserta
+    empat fitur selisih.
+
+  \item Model \textit{Decision Tree} dengan kedalaman maksimum 7 dan 95 daun mencapai
+    akurasi 79,47\% dan \textit{F1-score} makro 0,795 pada 1.710 data uji. Penelusuran pohon
+    secara manual menghasilkan prediksi yang sama dengan program pada 1.710 dari 1.710
+    sampel, sehingga implementasi model terbukti sesuai dengan teori. Bila ditinjau sebagai
+    keputusan relay (ON untuk \textit{Weak} dan \textit{Poor}), 95,0\% prediksi benar.
+    Angka ini diperoleh dari dataset pelatihan sintetis yang labelnya dibentuk oleh aturan
+    batas kategori, sehingga mengukur kemampuan model menirukan aturan tersebut dan belum
+    mewakili akurasi pada kondisi lapangan.
+
+  \item Keunggulan waktu aktivasi relay (proaktif) dibandingkan sistem reaktif belum
+    terbukti. Pada 300 sesi simulasi yang memburuk bertahap, selisih waktu aktivasi rata-rata
+    sekitar 0 paket. Hal ini sejalan dengan hasil \textit{feature importance}: nilai
+    RSSI$(t_0)$ dan SNR$(t_0)$ menyumbang 96,9\% kepentingan fitur, sedangkan seluruh fitur
+    selisih hanya sekitar 2,6\%.
+
+  \item Keputusan aktivasi relay yang stabil dapat dicapai dengan \textit{hysteresis}.
+    Pada skenario sinyal \textit{borderline}, nilai $H = 2$ menurunkan pergantian relay dari
+    2,69 menjadi 1,27 kali per sesi (turun 53\%), dan nilai $H = 3$ menurunkannya menjadi
+    0,83 kali per sesi. \textit{Gateway} menerapkan keputusan ini per \textit{node} dan
+    mengirim perintah relay ON atau OFF melalui LoRa, sedangkan hasilnya dipantau melalui
+    MQTT.
+
+  \item Pengukuran lapangan pada jarak 50 sampai 200 m menunjukkan perbedaan yang jelas
+    antara kondisi \textit{LOS} dan \textit{NLOS}. Pada \textit{LOS}, RSSI rata-rata berada
+    pada $-79{,}4$ sampai $-91{,}2$ dBm dengan SNR sekitar 12 dB. Pada \textit{NLOS} dengan
+    dinding beton, RSSI rata-rata turun menjadi $-108{,}7$ sampai $-111{,}8$ dBm, yaitu 17,5
+    sampai 30,5 dB lebih rendah daripada \textit{LOS} pada jarak yang sama dan hanya 12,7
+    sampai 15,8 dB di atas sensitivitas \textit{SF7}. Data tersebut sejalan dengan perilaku
+    relay yang aktif pada kondisi \textit{NLOS}.
+
+  \item Pengukuran \textit{packet delivery ratio}, konsumsi energi, dan \textit{latency}
+    yang dirumuskan pada tujuan penelitian belum dilakukan, sehingga perbandingan dengan
+    metode konvensional berbasis \textit{threshold} dari sisi ketiga parameter tersebut
+    belum dapat disimpulkan.
+\end{enumerate}
+
+\section{SARAN}
+
+Untuk pengembangan dan peningkatan penelitian ini disarankan hal-hal berikut.
+
+\begin{enumerate}[label=\arabic*., leftmargin=*]
+  \item Mengumpulkan data lapangan berlabel yang lebih banyak, dengan pengukuran berulang
+    pada berbagai jarak, kondisi, dan waktu, lalu melatih ulang model dengan data tersebut
+    agar akurasinya mewakili kondisi lapangan.
+  \item Membagi data latih dan data uji per sesi, bukan per baris, agar baris dari sesi yang
+    sama tidak berada pada kedua himpunan sehingga akurasi tidak terlalu optimistis.
+  \item Menguji pendekatan yang benar-benar memanfaatkan tren sinyal, misalnya jendela
+    pembacaan yang lebih panjang atau model deret waktu, karena model saat ini sebagian
+    besar bergantung pada pembacaan terkini sehingga keunggulan waktu aktivasi belum muncul.
+  \item Mengukur \textit{packet delivery ratio} dengan nomor urut paket, serta konsumsi
+    energi dan \textit{latency}, untuk membandingkan sistem dengan metode konvensional
+    berbasis \textit{threshold}.
+  \item Mencatat SNR \textit{multihop} secara langsung pada relay atau \textit{gateway}, dan
+    mencatat daya pancar serta penguatan antena yang sebenarnya agar perbandingan dengan
+    teori propagasi lebih akurat, termasuk model untuk kondisi \textit{NLOS}.
+  \item Menguji nilai \textit{hysteresis} yang berbeda di lapangan dengan relay nyata untuk
+    menentukan keseimbangan antara kestabilan dan kecepatan respons relay.
+\end{enumerate}

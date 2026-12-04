@@ -1,0 +1,14 @@
+t,prediction,wants_on,streak,relay_manual,relay_code
+1,Fair,0,0,0,0
+2,Weak,1,1,0,0
+3,Poor,1,1,0,0
+4,Weak,1,1,0,0
+5,Weak,1,0,1,1
+6,Good,0,1,1,1
+7,Weak,1,0,1,1
+8,Weak,1,0,1,1
+9,Poor,1,0,1,1
+10,Poor,1,0,1,1
+11,Good,0,1,1,1
+12,Fair,0,1,1,1
+13,Good,0,1,1,1

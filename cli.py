@@ -62,6 +62,17 @@ def main():
     hyst_parser.add_argument("--seed", type=int, default=5000)
 
     # predict-plot
+    sub.add_parser("manual-validation")
+    sub.add_parser("measurement-report")
+    sub.add_parser("theory-reference")
+
+    sim_parser = sub.add_parser("simulate-uplink")
+    sim_parser.add_argument("--count", type=int, default=1000)
+    sim_parser.add_argument("--interval", type=float, default=1.0)
+    sim_parser.add_argument("--seed", type=int, default=42)
+    sim_parser.add_argument("--output", default="logs/predictions-sim-200m.csv")
+    sim_parser.add_argument("--publish", action="store_true")
+
     plot_parser = sub.add_parser("predict-plot")
     plot_parser.add_argument(
         "--archetype", default="degrading",
@@ -115,6 +126,22 @@ def main():
 
     elif args.command == "hysteresis-analysis":
         from src.commands.hysteresis_analysis import run
+        run(args)
+
+    elif args.command == "theory-reference":
+        from src.commands.theory_reference import run
+        run(args)
+
+    elif args.command == "measurement-report":
+        from src.commands.measurement_report import run
+        run(args)
+
+    elif args.command == "manual-validation":
+        from src.commands.manual_validation import run
+        run(args)
+
+    elif args.command == "simulate-uplink":
+        from src.commands.simulate_uplink import run
         run(args)
 
     elif args.command == "predict-plot":

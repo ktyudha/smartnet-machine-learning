@@ -1,0 +1,156 @@
+%% BAB 2 - dihasilkan oleh books/scripts/docx_to_latex.py dari docx revisi
+\chapter{KAJIAN PUSTAKA}
+\section{DESKRIPSI PERMASALAHAN}
+Kualitas link pada jaringan LoRa Multihop adalah aspek fundamental namun sangat rentan, diindikasikan oleh parameter kunci seperti RSSI dan SNR, yang secara terus-menerus mengalami degradasi akibat sifat propagasi radio yang dinamis dan non-linear, dipengaruhi oleh \textit{path loss, multipath fading, shadowing,} hingga variabel eksternal seperti kondisi cuaca. Tantangan utama terletak pada ketidak mampuan model propagasi tradisional untuk memprediksi perubahan kualitas link yang kompleks ini secara akurat. Jika penentuan aktivasi relay dilakukan secara sub-optimal (terlalu dini atau terlambat), hal ini akan menimbulkan \textit{trade-off} yang merugikan, yakni pemborosan energi dan overhead jaringan, atau justru menyebabkan kegagalan transmisi data. Oleh karena itu, diperlukan mekanisme \textit{intelligent decision-making} berbasis \textit{Machine Learning} (ML) untuk menganalisis kondisi link historis dan lingkungan , sehingga mampu menghasilkan prediksi kualitas link yang akurat dan cepat, serta dapat digunakan sebagai dasar yang \textit{real-time} untuk mengoptimalkan aktivasi relay, demi mencapai keseimbangan optimal antara keandalan dan efisiensi energi sistem.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=8.0cm]{assets/doc/img02.png}
+  \caption{Perbandingan Konsep Aktivasi Relay Konvensional dan Proaktif}
+  \label{fig:2.1}
+\end{figure}
+
+Perbedaan mendasar antara konsep aktivasi relay sistem konvensional dan sistem berbasis Decision Tree terletak pada waktu pengambilan keputusan aktivasi relay. Pendekatan konvensional bekerja dengan logika ambang batas statis, dimana relay baru diaktifkan setelah kualitas link RSSI telah jatuh dibawah ambang batas kritis. Keterlambatan aksi ini bersifat \textit{reaktif} dan pasti menyebabkan kegagalan transmisi data sesaat serta penggunaan energi yang suboptimal. Sebaliknya pendekatan ML Decision Tree untuk menghasilkan prediksi kualitas link yang akurat dan cepat, sehingga memungkinkan sistem secara proaktif mengaktifkan relay tepat waktu sebelum link benar benar gagal. Dengan cara ini, sistem dapat menjamin keandalan transmisi data dengan mempertahankan kualitas link di atas ambang batas kritis, sekaligus mencapai efisiensi energi yang optimal.
+
+\section{TEORI PENUNJANG}
+Sub-bab ini menguraikan landasan teori dan konsep-konsep kunci yang menjadi dasar perancangan dan implementasi sistem pada penelitian ini. Pembahasan mencakup arsitektur jaringan LoRa, parameter yang merepresentasikan kualitas link, prinsip kerja jaringan multihop dan relay, serta algoritma pembelajaran mesin yang digunakan untuk prediksi.
+
+\subsection{\textit{Long Range Access} (LoRa)}
+\textit{Long Range Access} (LoRA) merupakan salah satu teknologi komunikasi nirkabel untuk aplikasi \textit{Wireless Sensor Network} (WSN) yang saat ini banyak digunakan. LoRa yang menjadi salah satu teknologi dari LPWAN memiliki frekuensi kerja atau pita frekuensi 169 MHz, 433 MHz, 868/915 MHz, dan 2.4 GHz \cite{r13}. LoRa menggunakan pita frekuensi radio bebas paten contohnya seperti EU433 (433,05-434,79 MHz) di Eropa, US902-928 (902-928 MHz) di Amerika Utara, AU915-928/AS923-1 (915-928 MHz) atau EU433 di Asia tenggara. LoRa memungkinkan transmisi data jarak jauh dengan konsumsi daya yang rendah.
+
+\subsection{Komunikasi \textit{Multihop}}
+Komunikasi \textit{multihop} merupakan suatu teknik yang digunakan untuk memungkinkan pertukaran data antar \textit{node} dalam jarak yang berjauhan. Data dikirimkan menuju penerima secara bertahap dari satu \textit{node} ke \textit{node} lainnya hingga mencapai tujuan akhir \cite{r13}. Pada jaringan sensor nirkabel yang menerapkan komunikasi \textit{multihop}, terdapat beberapa jenis \textit{node} dengan dari :
+
+\begin{itemize}[leftmargin=*]
+  \item \textit{Data source.} Dalam jaringan sensor nirkabel \textit{node} ini merupakan penghasil data yang berasal dari sensor. Data ini kemudian dikirimkan ke \textit{node} lain di dalam jaringan.
+  \item \textit{Data destination}. Merupakan \textit{node} yang membutuhkan data yang menerima data tersebut dari \textit{node} lainnya di dalam jaringan.
+  \item \textit{Data forwarder}. Merupakan \textit{node} yang menerima data dari suatu node dan meneruskannya ke \textit{node} lain.
+  \item \textit{Data sink.} Merupakan \textit{node} yang menjadi tujuan akhir pengiriman data di dalam jaringan.
+\end{itemize}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=5.0cm]{assets/doc/img03.png}
+  \caption{Jaringan Komunikasi \textit{Multihop}}
+  \label{fig:2.2}
+\end{figure}
+
+\subsection{\textit{Raspberry Pi}}
+Perangkat \textit{Raspberry Pi} digunakan sebagai alat pemrosesan data pada Node maupun \textit{Gateway}. \textit{Raspberry Pi} adalah sebuah \textit{Single Board Computer} (SBC) seukuran kartu kredit yang dinilai memiliki ukuran kecil, hemat daya, murah, mampu melakukan komputasi sebagai unit prosesing untuk keperluan \textit{embedded system} \cite{r14}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=5.0cm]{assets/doc/img04.png}
+  \caption{Raspberry Pi}
+  \label{fig:2.3}
+\end{figure}
+
+\textit{Raspberry Pi} dilengkapi dengan prosesor ARM 64- bit dengan 1GB RAM dan NIC Ethernet 100 mbps. SBC ini dilengkapi dengan 40 Pin extended \textit{General-purpose input/output} (GPIO) dengan koneksi \textit{Serial Peripheral Interface} (SPI), \textit{Inter-Integrated Circuit} (I2C), dan \textit{Universal Asynchronous Receiver/Transmitter} (UART). SBC ini dapat menjalankan sistem operasi yang kompatibel dengan 20 arsitektur ARM seperti \textit{Raspberry Pi} OS, Ubuntu Ports, dan Android yang berjalan dengan \textit{Micro SD}.
+
+\subsection{RAK3172 \textit{Breakout Board}}
+RAK3172 \textit{breakout board} adalah LoRa modul yang terintegrasi dengan \textit{chip} STM32WLE5CC. RAK3172 \textit{breakout board} memiliki konsumsi daya sangat rendah sebesar 1,69 uA dalam \textit{sleep mode}. Modul RAK3172 dapat dilihat pada Gambar~\ref{fig:2.4} berikut.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=5.0cm]{assets/doc/img05.png}
+  \caption{RAK3172 LoRa \textit{Module}}
+  \label{fig:2.4}
+\end{figure}
+
+Modul ini sesuai dengan spesifikasi LoRaWAN 1.0.3 Kelas A, B, dan C. Ini juga mendukung mode komunikasi LoRa \textit{Point-to-Point} (P2P) \cite{r15}. Modul ini memiliki Pin Input/Output diantaranya GPIO, UART, I2C, dan SPI.
+
+Frekuensi LoRa yang digunakan modul ini mendukung frekuensi region EU868, AS923, US915. Modul ini dapat beroperasi dengan konsumsi daya pada Tx mode minimum 87 mA @ 20 dBm, 8680 MHz dan pada Rx mode minimum 5.22 mA.
+
+\subsection{\textit{Message Queuing Telemetry Transport} (MQTT)}
+Protokol \textit{Message Queuing Telemetry Transport} (MQTT) adalah protokol yang beroperasi pada stack \textit{Transmission Control Protocol (TCP) / Internet Protocol (IP)} dan memiliki ukuran paket data yang kecil sehingga berefek pada konsumsi catu daya yang juga cukup kecil. Mosquitto menyediakan implementasi server dan klien yang sesuai standar dari protokol MQTT. MQTT menggunakan model publish/subscribe, sehingga memiliki beban jaringan yang rendah, serta dapat diimplementasikan pada perangkat berdaya rendah seperti mikrokontroler yang digunakan oleh sensor IoT \cite{r16}.
+
+\subsection{\textit{Firebase}}
+\textit{Firebase} adalah platform pengembangan aplikasi yang dibuat oleh Google dengan menyediakan berbagai layanan untuk membantu \textit{developer} membangun aplikasi web dan \textit{mobile}. Firebase mempunyai \textit{library} yang lengkap untuk sebagian besar \textit{platform} web dan \textit{mobile} dan dapat digabungkan dengan berbagai framework lain seperti \textit{node, java, javascript,} dan lain-lain. \textit{Application Programming Interface} (API) untuk menyimpan dan sinkronisasi data akan disimpan sebagai bit dalam bentuk \textit{JavaScript Object Notation (JSON)} pada cloud dan akan disinkronisasi secara realtime \cite{r17}
+
+\subsection{Sensor BME280}
+BME280 adalah sensor kelembaban yang dirancang khusus untuk aplikasi seluler. Perangkat ini menggabungkan linearitas tinggi dengan akurasi sensor tinggi dan fitur konsumsi daya rendah, stabilitas jangka panjang dan ketahanan EMC yang tinggi. Sensor kelembaban memberikan waktu respons yang sangat cepat dan mendukung persyaratan kinerja untuk aplikasi baru seperti pengenalan konteks dan akurasi pada rentang suhu yang luas \cite{r18}.
+
+Sensor BME280 pada Gambar~\ref{fig:bme280} merupakan modul sensor yang dapat mengukur data kelembaban (\%), suhu (\textdegree{}C), dan tekanan udara (hPa) yang diakses melalui antarmuka I2C.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=4.0cm]{assets/doc/img06.png}
+  \caption{Sensor BME280}
+  \label{fig:bme280}
+\end{figure}
+
+\subsection{Sensor \textit{Soil moisture}}
+\textit{Soil moisture} sensor adalah sensor yang dapat mendeteksi kelembaban tanah di sekitarnya. Sensor ini terdiri dari satu atau dua \textit{probe} untuk melewatkan arus listrik dalam tanah seperti yang ditunjukkan pada Gambar~\ref{fig:soil} kemudian membaca resistansinya untuk mendapatkan nilai tingkat kelembaban. Semakin banyak air membuat tanah lebih mudah menghantarkan listrik, sedangkan tanah yang kering sangat sulit menghantarkan listrik \cite{r19}. Bentuk sensor \textit{soil moisture} dapat dilihat pada Gambar~\ref{fig:soil}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=5.0cm]{assets/doc/img07.png}
+  \caption{Sensor \textit{soil moisture}}
+  \label{fig:soil}
+\end{figure}
+
+\subsection{Sensor NPK}
+Sensor NPK merupakan sensor yang dapat mengukur makronutrien dalam tanah berupa Nitrogen, Fosfor, dan Kalium (NPK) \cite{r20}. Sensor beroperasi pada 9-24V \& konsumsi daya sangat rendah. Mengenai akurasi sensor memiliki ketelitian hingga 2\%. Sensor NPK dapat dilihat pada Gambar~\ref{fig:2.7}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=3.0cm]{assets/doc/img08.png}
+  \caption{Sensor NPK}
+  \label{fig:2.7}
+\end{figure}
+
+\subsection{Kualitas Sinyal}
+Parameter utama yang mengindikasikan kualitas link adalah \textit{Received Signal Strength Indicator} (RSSI) yang diukur dalam satuan dBm dan \textit{Signal Noise to Ratio} dalam satuan dB. Prediksi RSSI dianggap fundamental untuk meningkatkan efisiensi dan keandalan jaringan LoRa, yang menjadikannya fokus utama dalam optimasi kinerja komunikasi \cite{r10}. Nilai RSSI diukur dalam satuan dBm dan selalu berbentuk negatif, semakin dekat nilai RSSI ke nol, semakin kuat sinyal yang diterima. Sedangkan SNR mengukur rasio antara daya sinyal terhadap derau (\textit{noise}), yang menentukan kemampuan perangkat dalam \textit{men decode} data di lingkungan dengan interferensi tinggi.
+
+Untuk mendukung keputusan proaktif aktivasi relay dalam sistem ini, ambang batas RSSI dan SNR ditetapkan berdasarkan panduan teknis operasional perangkat LoRa. Ambang batas ini digunakan untuk mengklasifikasikan kualitas link yang akan menjadi target prediksi model Decision Tree \cite{r10}.
+
+\begin{table}[H]
+  \centering
+  \caption{Kriteria RSSI dan SNR}
+  \label{tab:2.1}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[17,c,m] X[18,c,m] X[16,c,m] X[22,c,m]}, hlines, vlines}
+    \textbf{\textbf{Kategori Kualitas}} & \textbf{\textbf{Rentang RSSI (dBm)}} & \textbf{\textbf{Rentang SNR (dB)}} & \textbf{\textbf{Keputusan Sistem}} \\
+    \textit{Excellent} & > -30 & > 0 & \textit{Non}-Aktivasi \textit{Relay} \\
+    \textit{Good} & -70 s/d -85 & 0 s/d -4 & \textit{Non}-Aktivasi \textit{Relay} \\
+    \textit{Fair} & -85 s/d -100 & -5 s/d -10 & \textit{Standby} \\
+    \textit{Weak} & -100 sd -110 & -10 s/d -15 & Aktivasi Relay \\
+    \textit{Poor} & < -110 & < -15 & Aktivasi Relay \\
+  \end{tblr}
+\end{table}
+
+\subsection{Decision Tree}
+Decision Tree adalah algoritma Supervised Learning non-parametrik yang digunakan untuk tugas klasifikasi maupun regresi. Algoritma ini dipilih karena kecepatan inferensi yang sangat tinggi (real-time) dan kemampuannya memodelkan hubungan non-linier antar fitur kualitas link.
+
+\subsubsection{Konsep Struktur dan Proses Pemisahan}
+\textit{Decision Tree} bekerja dengan serangkaian keputusan biner. Data dimulai dari \textit{root node} dan dibagi (\textit{split}) secara rekursif menjadi subset yang lebih kecil melalui \textit{internal node}, hingga mencapai \textit{leaf node}. Pada klasifikasi, pemisahan optimal dicari dengan meminimalkan \textit{Gini impurity} pada setiap node, yaitu $G = 1 - \sum_{k} p_k^2$ dengan $p_k$ adalah proporsi kelas $k$ pada node tersebut. Selisih \textit{Gini} node induk dan rata-rata tertimbang node anak disebut \textit{information gain}. Prediksi pada \textit{leaf node} adalah kelas dengan proporsi terbesar pada node tersebut.
+
+\subsubsection{Preprocessing Data}
+Meskipun \textit{Decision Tree} kurang sensitif terhadap skala data, fitur masukan tetap distandarisasi dengan \textit{StandardScaler} agar seluruh fitur berada pada skala yang sebanding. Standarisasi dilakukan dengan persamaan berikut, dengan $\mu$ dan $\sigma$ dihitung hanya dari data latih dan kemudian diterapkan apa adanya pada data uji.
+
+\begin{equation}
+  z = \frac{x - \mu}{\sigma}
+  \label{eq:standar}
+\end{equation}
+\subsubsection{Evaluasi Kinerja Model}
+Karena keluaran model berupa kelas kualitas link (\textit{Excellent}, \textit{Good}, \textit{Fair}, \textit{Weak}, dan \textit{Poor}), kinerja diukur dengan metrik klasifikasi yang dihitung dari \textit{confusion matrix}, yaitu akurasi, \textit{precision}, \textit{recall}, dan \textit{F1-score}. \textit{Precision}, \textit{recall}, dan \textit{F1-score} dihitung untuk setiap kelas, kemudian dirata-ratakan secara makro.
+
+\begin{equation}
+  \text{Precision}_k = \frac{TP_k}{TP_k + FP_k}, \quad \text{Recall}_k = \frac{TP_k}{TP_k + FN_k}, \quad F1_k = \frac{2\,\text{Precision}_k\,\text{Recall}_k}{\text{Precision}_k + \text{Recall}_k}
+  \label{eq:metrik}
+\end{equation}
+Dengan $TP$ adalah jumlah sampel kelas tersebut yang diprediksi benar, $FP$ adalah sampel kelas lain yang diprediksi sebagai kelas tersebut, dan $FN$ adalah sampel kelas tersebut yang diprediksi sebagai kelas lain.
+
+\section{PENELITIAN TERKAIT}
+Berbagai penelitian telah mengkaji penerapan teknologi Internet of Things (IoT) dalam sektor pertanian untuk mendukung monitoring kondisi lingkungan secara real-time. Sistem monitoring berbasis sensor terbukti mampu meningkatkan efisiensi pengelolaan air dan kesuburan tanah dengan menyediakan data lingkungan yang akurat dan berkelanjutan \cite{r1,r5}. Namun, efektivitas sistem ini sangat bergantung pada keandalan jaringan komunikasi data yang digunakan.
+
+Teknologi komunikasi LoRa banyak diadopsi pada sistem pertanian cerdas karena memiliki jangkauan komunikasi yang luas dengan konsumsi daya rendah \cite{r6}. Meskipun demikian, beberapa penelitian menunjukkan bahwa kualitas komunikasi LoRa menurun secara signifikan pada jarak jauh, yang ditandai dengan rendahnya Packet Delivery Ratio (PDR) akibat degradasi kualitas link \cite{r7}. Parameter RSSI dan SNR menjadi indikator utama dalam merepresentasikan kualitas link komunikasi LoRa yang bersifat dinamis dan dipengaruhi oleh kondisi lingkungan.
+
+Untuk meningkatkan reliabilitas jaringan, pendekatan komunikasi multihop dengan node relay telah dikembangkan. Penelitian sebelumnya membuktikan bahwa multihop mampu memperluas jangkauan komunikasi dan meningkatkan tingkat keberhasilan pengiriman data dibandingkan komunikasi single-hop \cite{r8}. Selain itu, pengembangan skema \textit{Implicit Overhearing} berbasis \textit{node} juga telah diteliti, di mana \textit{node} tetangga dapat bertindak sebagai \textit{relay} secara oportunistik untuk meningkatkan \textit{Packet Delivery Success Ratio} (PDSR) bagi \textit{node} yang berada pada jarak jauh \cite{r9}. Namun, sebagian besar implementasi multihop masih menggunakan mekanisme aktivasi relay yang bersifat statis, sehingga belum mampu beradaptasi terhadap perubahan kualitas link secara temporal. Kondisi ini berpotensi menyebabkan penggunaan relay yang tidak optimal serta peningkatan konsumsi energi sistem.
+
+Seiring dengan perkembangan Machine Learning (ML), beberapa penelitian mulai mengintegrasikan algoritma pembelajaran mesin untuk meningkatkan kinerja jaringan komunikasi nirkabel. ML digunakan untuk mempelajari pola perubahan kualitas link berdasarkan data historis dan memprediksi kondisi jaringan pada waktu mendatang \cite{r10}. Pendekatan ini memungkinkan pengambilan keputusan yang lebih adaptif dibandingkan metode berbasis aturan statis.
+
+Algoritma Decision Tree menjadi salah satu metode ML yang banyak digunakan dalam sistem IoT karena memiliki interpretabilitas tinggi, kompleksitas komputasi rendah, serta mampu menangani hubungan non-linear antar variabel \cite{r11}. Decision Tree telah diterapkan dalam berbagai studi prediksi kondisi jaringan dan pengambilan keputusan berbasis ambang, menjadikannya sesuai untuk sistem komunikasi LoRa yang membutuhkan respon cepat dan deterministik.
+
+Berdasarkan kajian pustaka tersebut, masih terdapat celah penelitian pada pengembangan sistem LoRa multihop yang mengintegrasikan Machine Learning, khususnya Decision Tree, untuk memprediksi kualitas link RSSI dan SNR sebagai dasar aktivasi relay secara proaktif. Oleh karena itu, penelitian ini difokuskan pada pengembangan sistem komunikasi LoRa multihop berbasis IoT dengan pendekatan Decision Tree guna meningkatkan reliabilitas transmisi data dan efisiensi energi dalam mendukung implementasi Smart Agriculture yang berkelanjutan.
+

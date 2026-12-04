@@ -1,0 +1,744 @@
+%% BAB 4 - dihasilkan oleh books/scripts/docx_to_latex.py dari docx revisi
+\chapter{EKSPERIMEN DAN ANALISIS}
+\section{PARAMETER EKSPERIMEN}
+Pada bab ini dilakukan eksperimen dan analisis terhadap sistem prediksi kualitas link pada jaringan LoRa yang telah dikembangkan oleh peneliti menggunakan metode \textit{Decision Tree.} Sistem ini berfungsi untuk mengklasifikasi dan memprediksi kualitas sinyal berdasarkan nilai RSSI dan SNR yang diterima oleh LoRa Gateway kemudian digunakan sebagai dasar bagi Algoritma Keputusan Aktivasi Relay untuk menentukan secara instan kapan relay diaktifkan.
+
+Parameter eksperimen dirancang untuk mengevaluasi kinerja model \textit{Decision Tree} dalam mengklasifikasikan kualitas link jaringan LoRa ke dalam lima kategori, yaitu \textit{Excellent}, \textit{Good}, \textit{Fair}, \textit{Weak}, dan \textit{Poor}.
+
+\subsection{Nilai RSSI \& SNR}
+Parameter pertama yang digunakan dalam eksperimen ini adalah nilai \textit{Received Signal Strength Indicator} (RSSI) dan \textit{Signal-to-Noise Ratio} (SNR) yang diukur dari tiga paket terakhir yang diterima oleh LoRa Gateway, membentuk pendekatan window-3. Kedua besaran ini merupakan indikator utama kualitas link pada jaringan LoRa karena secara langsung mencerminkan kekuatan dan kebersihan sinyal yang diterima, di mana kualitas sinyal tersebut dapat berubah secara dinamis akibat berbagai faktor seperti jarak antara node dan gateway, hambatan fisik, gangguan interferensi, serta kondisi lingkungan sekitar. Selain nilai historis dari tiga paket tersebut, ditambahkan pula fitur turunan berupa selisih antar paket untuk merepresentasikan tren perubahan sinyal dari waktu ke waktu, sehingga model dapat menangkap pola degradasi kualitas link sebelum terjadi dan sistem mampu mengambil keputusan aktivasi relay secara proaktif dan bukan reaktif.
+
+\subsection{Konfigurasi \textit{Hyperparameter} Model Decision Tree}
+Parameter kedua mencakup konfigurasi hyperparameter model Decision Tree yang digunakan selama proses pelatihan, di mana konfigurasi optimal diperoleh melalui proses \textit{Grid Search Cross-Validation} (GridSearchCV) dengan 5-fold yang memungkinkan pencarian kombinasi \textit{hyperparameter} terbaik secara sistematis. Parameter yang paling krusial adalah pembatasan kedalaman pohon (max\_depth=7), yang diterapkan secara khusus untuk mencegah terjadinya \textit{overfitting}, mengingat tanpa pembatasan kedalaman model \textit{Decision Tree} cenderung mempelajari data latih secara berlebihan sehingga menghasilkan pohon yang sangat kompleks --- seperti yang terjadi pada percobaan awal yang mencapai depth=24 dengan 965 daun --- namun memiliki kemampuan generalisasi yang buruk terhadap data baru. Dengan pembatasan max\_depth=7, jumlah node daun berkurang menjadi 95 daun sehingga model menjadi lebih general dan mampu memberikan prediksi yang lebih andal pada data uji yang belum pernah dilihat sebelumnya.
+
+\subsection{Akurasi Klasifikasi Kualitas Link}
+Parameter ketiga digunakan untuk menilai kemampuan model Decision Tree dalam mengklasifikasikan kualitas link jaringan LoRa berdasarkan data yang diberikan, di mana evaluasi dilakukan dengan membandingkan hasil prediksi model terhadap label sebenarnya pada data uji yang dipisahkan secara acak terstratifikasi per kelas. Metrik evaluasi yang digunakan meliputi \textit{Precision}, \textit{Recall}, \textit{F1-Score}, dan akurasi keseluruhan yang dihitung dari \textit{confusion matrix}, yang secara bersama-sama mengukur sejauh mana model mampu membedakan karakteristik masing-masing kategori kualitas link, yaitu \textit{Excellent}, \textit{Good}, \textit{Fair}, \textit{Weak}, dan \textit{Poor}, meskipun terdapat variasi kondisi lingkungan, jarak antara node, dan fluktuasi sinyal pada setiap sampel. Tingkat akurasi yang tinggi menunjukkan bahwa model memiliki kemampuan yang baik dalam melakukan klasifikasi kualitas link secara otomatis dan dapat dijadikan dasar pengambilan keputusan aktivasi relay yang handal.
+
+Dengan penerapan parameter-parameter tersebut, eksperimen ini bertujuan memberikan gambaran menyeluruh mengenai kinerja sistem prediksi kualitas link berbasis \textit{Decision Tree} pada jaringan LoRa. Hasil evaluasi yang diperoleh nantinya akan digunakan untuk menilai tingkat keakuratan model serta menjadi dasar dalam pengembangan dan peningkatan performa sistem pada penelitian selanjutnya.
+
+\subsection{Batas Kategori Kualitas Link}
+Label kelas kualitas link ditentukan melalui dua langkah. Langkah pertama menetapkan tingkat dasar berdasarkan nilai \textit{RSSI} sesuai Tabel~\ref{tab:4.9}. Langkah kedua mengoreksi tingkat tersebut dengan \textit{SNR}: apabila \textit{SNR} terukur lebih dari 5 dB di atas \textit{SNR} yang diharapkan pada tingkat itu, kategori dinaikkan satu tingkat, dan apabila lebih dari 5 dB di bawahnya, kategori diturunkan satu tingkat.
+
+\begin{table}[H]
+  \centering
+  \caption{Batas \textit{RSSI}, \textit{SNR} yang Diharapkan, dan Keputusan Relay pada Setiap Kategori}
+  \label{tab:4.9}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[17,c,m] X[16,c,m] X[19,c,m] X[17,c,m]}, hlines, vlines}
+    \textbf{\textbf{Kategori}} & \textbf{\textbf{RSSI (dBm)}} & \textbf{\textbf{SNR diharapkan (dB)}} & \textbf{\textbf{Keputusan relay}} \\
+    Excellent & $\geq$ $-$65 & 9,7 & OFF \\
+    Good & $-$85 $\leq$ RSSI < $-$65 & 3,1 & OFF \\
+    Fair & $-$97 $\leq$ RSSI < $-$85 & $-$0,3 & OFF \\
+    Weak & $-$108 $\leq$ RSSI < $-$97 & $-$3,1 & ON \\
+    Poor & RSSI < $-$108 & $-$8,5 & ON \\
+  \end{tblr}
+\end{table}
+
+Sebagai contoh, \textit{RSSI} $-$90 dBm termasuk kategori Fair dengan \textit{SNR} yang diharapkan $-$0,3 dB. Jika \textit{SNR} terukur 6 dB, selisihnya 6,3 dB sehingga kategori naik menjadi \textit{Good}. Jika \textit{SNR} terukur $-$7 dB, selisihnya $-$6,7 dB sehingga kategori turun menjadi \textit{Weak}.
+
+Label pada setiap data latih adalah kategori untuk pembacaan \textit{berikutnya} (t+1), bukan pembacaan saat ini. Batas pada Tabel~\ref{tab:4.9} dikalibrasi dari rata-rata \textit{RSSI} dan \textit{SNR} setiap kategori pada dataset lapangan awal, sehingga merupakan kriteria operasional penelitian ini dan dapat berbeda dari rentang acuan pada Tabel~\ref{tab:2.1}.
+
+Fitur selisih dihitung dengan $\Delta$X\textsubscript{1} = X(t\textsubscript{1}) $-$ X(t\textsubscript{2}) dan $\Delta$X\textsubscript{2} = X(t\textsubscript{0}) $-$ X(t\textsubscript{1}), dengan X adalah \textit{RSSI} atau \textit{SNR}. Sebelum masuk ke model, setiap fitur distandarisasi dengan z = (x $-$ $\mu$) / $\sigma$, di mana $\mu$ dan $\sigma$ dihitung hanya dari data latih.
+
+\section{KARAKTERISTIK DATA}
+Data yang digunakan dalam penelitian ini berupa nilai \textit{RSSI} dan \textit{SNR} yang diperoleh dari hasil pengukuran komunikasi LoRa di lingkungan lahan pertanian. Dari keseluruhan data yang tersedia, hanya data yang memiliki kualitas baik dan telah tervalidasi yang digunakan dalam proses pelatihan dan pengujian model.
+
+\subsection{Sumber dan Komposisi Data}
+Penelitian ini memakai dua jenis data. Pertama, data pengukuran lapangan berupa \textit{RSSI} dan \textit{SNR} yang dicatat oleh \textit{gateway} pada link langsung \textit{node}$\rightarrow$\textit{gateway} pada jarak 50, 100, 150, dan 200 m dengan kondisi \textit{LOS} dan \textit{NLOS}. Data ini dipakai untuk menganalisis kualitas link dan perilaku relay. Kedua, dataset pelatihan sebanyak 8.550 baris yang dibangkitkan oleh simulator deret waktu \textit{RSSI/SNR} (data sintetis) dengan enam tipe sesi, yaitu \textit{stable good}, \textit{stable medium}, \textit{stable poor}, \textit{degrading}, \textit{improving}, dan \textit{noisy borderline}. Simulator dikalibrasi dari rata-rata \textit{RSSI} dan \textit{SNR} setiap kategori pada dataset lapangan awal, dan seluruh baris dataset pelatihan ditandai sebagai data sintetis.
+
+\subsection{Rekayasa Fitur dan Label Data}
+Setiap baris dataset memuat jendela tiga pembacaan terakhir ($t_2$, $t_1$, $t_0$) \textit{RSSI} dan \textit{SNR} beserta empat fitur selisih, sehingga totalnya sepuluh fitur. Label setiap baris adalah kategori kualitas link pada pembacaan berikutnya ($t+1$), ditentukan dengan batas pada Tabel~\ref{tab:4.9}. Dataset terdiri atas 8.550 baris dari 950 sesi (12 pembacaan per sesi). Data dibagi menjadi 80\% data latih (6.840 baris) dan 20\% data uji (1.710 baris) secara terstratifikasi per kelas dengan \textit{random\_state} 42. Pembagian dilakukan per baris, bukan per sesi, sehingga baris dari sesi yang sama dapat berada pada kedua himpunan. Nilai \textit{RSSI} pada dataset berkisar antara $-145$ dBm dan $-20$ dBm. Nilai di bawah $-120$ dBm merupakan artefak simulator karena berada di bawah batas sensitivitas modul. Sebaran dataset ditunjukkan pada Gambar~\ref{fig:4.4}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=13.0cm]{assets/doc/meas_dataset_distribution.png}
+  \caption{Distribusi kelas dan sebaran RSSI/SNR pada dataset pelatihan (sintetis)}
+  \label{fig:4.4}
+\end{figure}
+
+\section{TEMPAT UJI COBA}
+Uji coba penelitian ini dilakukan di dua lokasi. Pengukuran lapangan berupa pengambilan data \textit{RSSI} dan \textit{SNR} komunikasi LoRa dilakukan di area persawahan, tepatnya di Dusun Jagil, Desa Pungging, Kabupaten Mojokerto. Lokasi ini dipilih karena merepresentasikan kondisi nyata penggunaan jaringan LoRa pada aplikasi pertanian cerdas. Sementara itu, proses pelatihan model dan evaluasi sistem dilakukan di Laboratorium Wireless Communication, Gedung Pascasarjana, Politeknik Elektronika Negeri Surabaya.
+
+\section{WAKTU UJI COBA}
+Ujicoba penelitian ini dilakukan secara bertahap mulai bulan Maret 2026 hingga November 2026. Tahapan yang dilalui meliputi pengumpulan data lapangan melalui pengukuran komunikasi LoRa pada berbagai variasi jarak, dilanjutkan dengan proses pengolahan dataset, pembangkitan dataset sintetis, pelatihan model \textit{Decision Tree}, hingga evaluasi dan pengujian kinerja sistem secara keseluruhan.
+
+\section{SPESIFIKASI PERALATAN UJI COBA}
+Peralatan yang digunakan dalam penelitian ini terdiri dari perangkat keras dan perangkat lunak sebagai berikut:
+
+\begin{table}[H]
+  \centering
+  \caption{Spesifikasi Perangkat Keras}
+  \label{tab:4.1-1}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[17,c,m] X[40,c,m]}, hlines, vlines}
+    \textbf{\textbf{No}} & \textbf{\textbf{Perangkat}} & \textbf{\textbf{Spesifikasi}} \\
+    1 & LoRa Node & Mikrokontroler + modul LoRa RFM 95, BME280, Soil Moisture, NPK, pH \\
+    2 & LoRa Relay & Modul LoRa RAK 3172 sebagai relay aktif \\
+    3 & LoRa Gateway & Raspberry + Modul LoRa RAK 3172 sebagai penerima \\
+    4 & Laptop & MacBook Air M1 untuk training model \\
+  \end{tblr}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Spesifikasi Perangkat Lunak}
+  \label{tab:4.2-1}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[22,c,m] X[40,c,m]}, hlines, vlines}
+    \textbf{\textbf{No}} & \textbf{\textbf{Perangkat}} & \textbf{\textbf{Fungsi}} \\
+    1 & Python 3 & Bahasa pemrograman utama \\
+    2 & scikit-learn & Library Machine Learning untuk Decision Tree dan GridSearchCV \\
+    3 & pandas / numpy & Pengolahan dan rekayasa fitur dataset \\
+    4 & matplotlib / seaborn & Visualisasi confusion matrix dan feature importance \\
+  \end{tblr}
+\end{table}
+
+\section{HASIL EKSPERIMEN}
+Hasil eksperimen dalam penelitian ini mencakup berbagai ujicoba yang telah dilakukan, mulai dari pengujian kinerja sensor dan komunikasi LoRa, pembangunan dataset, hingga pelatihan dan evaluasi model \textit{Decision} \textit{Tree}.
+
+\subsection{Hasil Pengukuran Sensor dan Komunikasi LoRa untuk Dataset}
+Pengukuran komunikasi LoRa dilakukan pada link antara LoRa Node dan LoRa Gateway ada berbagai variasi jarak di area persawahan. Data yang terkumpul kemudian diperkaya melalui teknik augmentasi data sehingga menghasilkan total 8.550 sampel yang terdistribusi pada lima kategori kualitas link. Distribusi kategori pada dataset yang digunakan disajikan pada Gambar~\ref{fig:4.4}.
+
+\begin{table}[H]
+  \centering
+  \caption{Konfigurasi Hyperparameter Model Decision Tree}
+  \label{tab:4.4-1}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[17,c,m] X[13,c,m]}, hlines, vlines}
+    \textbf{\textbf{Kelas}} & \textbf{\textbf{Jumlah Sampel}} \\
+    \textit{Excellent} & 1831 \\
+    \textit{Good} & 2406 \\
+    \textit{Fair} & 1658 \\
+    \textit{Weak} & 1452 \\
+    \textit{Poor} & 1203 \\
+  \end{tblr}
+\end{table}
+
+\subsection{Konfigurasi dan Pelatihan Model Decision Tree}
+Model Decision Tree dilatih menggunakan algoritma \textit{DecisionTreeClassifier} dari library \textit{scikit-learn}. Konfigurasi \textit{hyperparameter} optimal diperoleh melalui \textit{GridSearchCV} dengan \textit{5-fold cross-validation}. Pembatasan kedalaman pohon (max\_depth=7) diterapkan untuk mencegah overfitting, sehingga menghasilkan model dengan 95 daun.
+
+\begin{table}[H]
+  \centering
+  \caption{Konfigurasi Hyperparameter Model Decision Tree}
+  \label{tab:4.4-2}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[33,c,m] X[10,c,m] X[36,c,m]}, hlines, vlines}
+    \textbf{\textbf{Parameter}} & \textbf{\textbf{Nilai}} & \textbf{\textbf{Keterangan}} \\
+    max\_depth & 7 & Kedalaman maksimum pohon keputusan \\
+    min\_samples\_leaf & 20 & Jumlah minimum sampel pada node daun \\
+    criterion & gini & Fungsi pengukuran kualitas pemisahan \\
+    class\_weight & None & Tanpa pembobotan kelas \\
+    random\_state & 42 & Reproduktibilitas hasil \\
+  \end{tblr}
+\end{table}
+
+Gambar~\ref{fig:4.1} menunjukkan struktur Decision Tree yang telah dilatih beserta informasi \textit{gini impurity}, jumlah sampel, dan prediksi kelas pada setiap node. Struktur pohon ini memperlihatkan bahwa fitur rssi\_t0 menjadi pemisah utama pada root node, diikuti oleh snr\_t0 pada level-level berikutnya.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=12.0cm]{assets/doc/decision_tree.png}
+  \caption{Struktur \textit{Decision Tree (depth= 3 dari 7,95 leaves)}}
+  \label{fig:4.1}
+\end{figure}
+
+\subsection{Hasil Evaluasi Model}
+Evaluasi model dilakukan menggunakan data uji yang dipisahkan secara acak terstratifikasi per kelas (80\% latih, 20\% uji). Kinerja model diukur menggunakan metrik \textit{Precision}, \textit{Recall}, \textit{F1-Score}, dan \textit{akurasi} keseluruhan per kelas. Hasil evaluasi disajikan pada Tabel~\ref{tab:4.5-1} berikut.
+
+\begin{table}[H]
+  \centering
+  \caption{Hasil Evaluasi Model Decision Tree per Kelas}
+  \label{tab:4.5-1}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[17,c,m] X[17,c,m] X[11,c,m] X[15,c,m] X[13,c,m]}, hlines, vlines}
+    \textbf{\textbf{Kelas}} & \textbf{\textbf{Precision}} & \textbf{\textbf{Recall}} & \textbf{\textbf{F1-Score}} & \textbf{\textbf{Support}} \\
+    Excellent & 0,924 & 0,861 & 0,891 & 366 \\
+    Good & 0,769 & 0,825 & 0,796 & 481 \\
+    Fair & 0,691 & 0,702 & 0,697 & 332 \\
+    Weak & 0,756 & 0,707 & 0,731 & 290 \\
+    Poor & 0,853 & 0,867 & 0,860 & 241 \\
+    Rata-rata & 0,799 & 0,792 & 0,795 & 1710 \\
+  \end{tblr}
+\end{table}
+
+Model mencapai akurasi keseluruhan sebesar 79,47\% dengan \textit{F1-Score} rata-rata (makro) sebesar 0,795. Kelas Excellent dan Poor menunjukkan kinerja terbaik dengan \textit{F1-Score} masing-masing 0,891 dan 0,860 karena karakteristik \textit{RSSI} kedua kelas jauh berbeda sehingga lebih mudah dibedakan. Kelas Fair dan Weak menunjukkan kinerja lebih rendah (\textit{F1-Score} 0,697 dan 0,731) karena berada pada zona transisi dengan rentang \textit{RSSI} yang berdekatan ($-$85 sampai $-$108 dBm), sehingga batas keputusan antarkelas kurang jelas.
+
+\subsection{Analisis Confusion Matrix}
+Confusion matrix pada Gambar~\ref{fig:4.2} menunjukkan hasil evaluasi model Decision Tree pada data uji secara menyeluruh. Berdasarkan confusion matrix tersebut, model memperoleh nilai diagonal yang cukup baik untuk seluruh kelas, di mana Excellent mencapai 0,86, Good sebesar 0,83, Fair sebesar 0,70, Weak sebesar 0,71, dan Poor sebesar 0,87.
+
+Sebagian besar kesalahan klasifikasi terjadi antarkelas yang bertetangga. Hanya 5 dari 351 kesalahan (1,4\%) yang melompati lebih dari satu tingkat, dan model tidak pernah memprediksi Poor sebagai Excellent atau sebaliknya. Dari sisi aktivasi relay, kesalahan yang paling relevan adalah Weak yang diprediksi sebagai Fair (46 dari 290 sampel Weak, atau 0,16), karena kondisi yang seharusnya mengaktifkan relay tidak terdeteksi pada prediksi tersebut. Hysteresis dan pembacaan berikutnya mengurangi dampak kesalahan sesaat ini, tetapi tidak menghilangkannya.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=11.0cm]{assets/doc/confusion_matrix.png}
+  \caption{Confusion Matrix Model Decision Tree untuk Klasifikasi Kualitas Link}
+  \label{fig:4.2}
+\end{figure}
+
+\subsection{Analisis Feature Importance}
+Analisis feature importance menggunakan metode Gini Impurity menunjukkan bahwa fitur rssi\_t0 (0,504) dan snr\_t0 (0,465) merupakan kontributor dominan dalam model, dengan total kontribusi sebesar 96,9\%. Fitur historis seperti rssi\_t1, rssi\_t2, snr\_t1, dan snr\_t2 serta fitur delta hanya berkontribusi sebesar 3,1\% sisanya, sebagaimana ditunjukkan pada Gambar~\ref{fig:4.3}.
+
+Dominasi fitur nilai sesaat (rssi\_t0 dan snr\_t0) mengindikasikan bahwa pada kondisi komunikasi LoRa yang relatif stabil, nilai RSSI dan SNR terkini sudah sangat informatif untuk memprediksi kondisi paket berikutnya. Meskipun demikian, fitur delta (delta\_rssi\_1 = 0,014) tetap dipertahankan karena berperan pada kondisi transisi cepat yang tidak selalu dapat ditangkap oleh nilai sesaat saja. Temuan ini konsisten dengan karakteristik sinyal LoRa yang bersifat sticky, di mana nilai sinyal pada satu waktu sangat berkorelasi dengan nilai berikutnya, namun pada kondisi fading atau halangan mendadak, fitur tren menjadi kritis.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=11.0cm]{assets/doc/feature_importance.png}
+  \caption{Feature Importance}
+  \label{fig:4.3}
+\end{figure}
+
+\subsection{Pengujian Kinerja Sensor}
+\subsubsection{Sensor BME280}
+Pengujian sensor BME280 dilakukan untuk mengetahui kinerja dari sensor ini. Pengujian dilakukan dengan interval 1 detik. Namun data yang disajikan merupakan rata-rata pengumpulan data perjam, yang dapat dilihat pada tabel berikut.
+
+\begin{table}[H]
+  \centering
+  \caption{Pengujian Sensor BME280}
+  \label{tab:4.1-2}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[15,c,m] X[20,c,m]}, hlines, vlines}
+    \textbf{\textbf{No}} & \textbf{\textbf{Pukul (WIB)}} & \textbf{\textbf{Temperature (\textdegree{}C)}} \\
+    1. & 15:02:47 & 31 \\
+    2. & 15:02:48 & 32 \\
+    3. & 15:02:49 & 32 \\
+    4. & 15:02:50 & 31 \\
+    5. & 15:02:51 & 31 \\
+  \end{tblr}
+\end{table}
+
+Dari data hasil pembacaan sensor, suhu yang terdeteksi berada pada kisaran 31--32\textdegree{}C dengan fluktuasi yang sangat kecil, menunjukkan bahwa sensor bekerja secara stabil dan responsif dalam mendeteksi perubahan suhu lingkungan secara real-time.
+
+\subsubsection{Sensor \textit{Soil moisture}}
+Pengujian sensor ini dilakukan pada tanah yang sama dengan 3 kondisi tanah yang berbeda, yaitu kondisi tanah basah, lembap, dan kering. Pengujian dilakukan dengan interval 10 detik. Hal ini bertujuan untuk menguji sensitivitas sensor.
+
+Data yang diambil berdasarkan hasil nilai ADC yang telah dikalibrasi sebelumnya dalam menentukan kondisi tanah kering dan basah. Resolusi pembacaan ADC sebesar 15bit. Berdasarkan data yang diambil, terlihat adanya perbedaan data yang diambil pada tanah basah, lembap, dan kering seperti tabel berikut.
+
+\begin{table}[H]
+  \centering
+  \caption{Pengujian sensor \textit{soil moisture}}
+  \label{tab:4.2-2}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[8,c,m] X[15,c,m]}, hlines, vlines}
+    \textbf{\textbf{No}} & \textbf{\textbf{ADC}} & \textbf{\textbf{\textit{Humidity (\%)}}} \\
+    1. & 1962 & 67 \\
+    2. & 1970 & 67 \\
+    3. & 1968 & 67 \\
+    4. & 2005 & 65 \\
+    5. & 1958 & 67 \\
+  \end{tblr}
+\end{table}
+
+Berdasarkan data yang diambil, terlihat adanya perbedaan data yang diambil pada tanah basah, lembap, dan kering. Berdasarkan pembacaan sensor, persentase kelembapan tanah pada tanah basah adalah 90-93\%, pada tanah lembap 60-67\%, dan pada tanah kering memiliki kelembapan tanah 19-20\%.
+
+\subsubsection{Sensor \textit{pH}}
+Pembacaan data pH tanah dilakukan pada tanah yang sama, namun dibedakan kondisi tanahnya, yaitu kering, lembap, dan basah. Pengambilan data tiap kondisi dilakukan dengan interval 10 detik untuk menguji kestabilan pembacaan sensor. Hasil yang didapatkan seperti yang disajikan Tabel~\ref{tab:4.8} berikut.
+
+{\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtblr}[caption={Pengujian sensor pH}, label={tab:3.1-2}]{width=\linewidth, colspec={X[7,c,m] X[13,c,m] X[8,c,m]}, hlines, vlines, rowhead=1}
+    \textbf{\textbf{No}} & \textbf{\textbf{Kondisi Tanah}} & \textbf{\textbf{pH}} \\
+    1. & \SetCell[r=10,c=1]{c} Kering & 3.29 \\
+    2. &  & 3.30 \\
+    3. &  & 3.31 \\
+    4. &  & 3.31 \\
+    5. &  & 3.26 \\
+    6. &  & 3.31 \\
+    7. &  & 3.30 \\
+    8. &  & 3.30 \\
+    9. &  & 3.29 \\
+    10. &  & 3.32 \\
+    11. & \SetCell[r=10,c=1]{c} Lembap & 6.29 \\
+    12. &  & 6.28 \\
+    13. &  & 6.31 \\
+    14. &  & 6.29 \\
+    15. &  & 6.26 \\
+    16. &  & 6.26 \\
+    17. &  & 6.26 \\
+    18. &  & 6.26 \\
+    19. &  & 6.26 \\
+    20. &  & 6.30 \\
+    21. & \SetCell[r=10,c=1]{c} Basah & 7.12 \\
+    22. &  & 7.18 \\
+    23. &  & 7.08 \\
+    24. &  & 7.14 \\
+    25. &  & 7.12 \\
+    26. &  & 7.33 \\
+    27. &  & 7.07 \\
+    28. &  & 7.11 \\
+    29. &  & 7.09 \\
+    30. &  & 7.14 \\
+\end{longtblr}
+}
+
+Dari tabel tersebut dapat dilihat kelembapan tanah dapat mempengaruhi kadar pH, karena kandungan yang diukur adalah tingkat keasaman air yang ada pada tanah.
+
+\subsubsection{Sensor NPK}
+Pembacaan sensor NPK memiliki 3 luaran parameter, yaitu Nitrogen, Phospor, dan Kalium. Skema pengujian sensor ini dilakukan pada 3 kondisi tanah yang berbeda, yaitu tanah kering, lembap, dan basah. Pada pengujian ini akan dilihat bagaimana pengaruh tingkat kelembapan tanah terhadap kadar NPK. Data \cite{r24}menunjukkan bahwa tingkat kelembapan tanah berpengaruh terhadap kadar NPK pada tanah, dimana semakin tinggi kelembapan tanah, maka semakin tinggi pula tingkat NPK. Data- data tersebut disajikan pada tabel berikut.
+
+\begin{table}[H]
+  \centering
+  \caption{Pembacaan sensor NPK pada tanah kering}
+  \label{tab:3.2}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[15,c,m] X[15,c,m] X[12,c,m]}, hlines, vlines}
+    \textbf{\textbf{No}} & \textbf{\textbf{Nitrogen (ppm)}} & \textbf{\textbf{Phosphor (ppm)}} & \textbf{\textbf{Kalium (ppm)}} \\
+    1. & 27 & 39 & 77 \\
+    2. & 27 & 39 & 77 \\
+    3. & 27 & 39 & 77 \\
+    4. & 27 & 40 & 80 \\
+    5. & 27 & 40 & 80 \\
+    6. & 28 & 40 & 80 \\
+    7. & 28 & 40 & 80 \\
+    8. & 28 & 40 & 80 \\
+    9. & 28 & 40 & 80 \\
+    10. & 28 & 40 & 80 \\
+  \end{tblr}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Pembacaan sensor NPK pada tanah lembap}
+  \label{tab:3.3-1}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[15,c,m] X[15,c,m] X[12,c,m]}, hlines, vlines}
+    \textbf{\textbf{No}} & \textbf{\textbf{Nitrogen (ppm)}} & \textbf{\textbf{Phosphor (ppm)}} & \textbf{\textbf{Kalium (ppm)}} \\
+    1. & 27 & 39 & 77 \\
+    2. & 27 & 39 & 77 \\
+    3. & 27 & 39 & 77 \\
+    4. & 27 & 40 & 80 \\
+    5. & 27 & 40 & 80 \\
+    6. & 28 & 40 & 80 \\
+    7. & 28 & 40 & 80 \\
+    8. & 28 & 40 & 80 \\
+    9. & 28 & 40 & 80 \\
+    10. & 28 & 40 & 80 \\
+  \end{tblr}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Pembacaan sensor NPK pada tanah basah}
+  \label{tab:3.3-2}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[15,c,m] X[15,c,m] X[12,c,m]}, hlines, vlines}
+    \textbf{\textbf{No}} & \textbf{\textbf{Nitrogen (ppm)}} & \textbf{\textbf{Phosphor (ppm)}} & \textbf{\textbf{Kalium (ppm)}} \\
+    1. & 27 & 39 & 77 \\
+    2. & 27 & 39 & 77 \\
+    3. & 27 & 39 & 77 \\
+    4. & 27 & 40 & 80 \\
+    5. & 27 & 40 & 80 \\
+    6. & 28 & 40 & 80 \\
+    7. & 28 & 40 & 80 \\
+    8. & 28 & 40 & 80 \\
+    9. & 28 & 40 & 80 \\
+    10. & 28 & 40 & 80 \\
+  \end{tblr}
+\end{table}
+
+Berdasarkan data yang telah diambil dapat dilihat bahwa tanah basah memiliki kadar rata-rata NPK sebesar 29,3(Nitrogen); 41(Phospor); 82(Kalium). Tanah lembap memiliki kadar NPK 28(Nitrogen); 40(Phospor); 82(Kalium), dan tanah kering memiliki kadar NPK 27.5(Nitrogen); 39.7(Phospor); 79.1(Kalium). Dapat dikatakan bahwa kelembapan tanah berbanding lurus terhadap kadar NPK.
+
+\subsection{Pengujian Pengiriman Data}
+Pengujian pengiriman data digunakan untuk mengetahui bahwa data yang diterima oleh gateway sama dengan data yang dikirim oleh node melalui relay.
+
+\begin{table}[H]
+  \centering
+  \caption{Pengujian pengiriman data}
+  \label{tab:4.3-1}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[11,c,m] X[22,c,m] X[22,c,m] X[10,c,m]}, hlines, vlines}
+    \SetCell[r=2,c=1]{c} \textbf{\textbf{No}} & \SetCell[r=2,c=1]{c} \textbf{\textbf{Data}} & \SetCell[r=1,c=2]{c} \textbf{\textbf{Waktu (WIB)}} &  & \SetCell[r=2,c=1]{c} \textbf{\textbf{\textit{Delay}} \textbf{(ms)}} \\
+     &  & \textbf{\textit{Node}} & \textbf{\textit{Gateway}} &  \\
+    1. & Sensor & 15:02:51.449 & 15:02:51.715 & 266 \\
+    2. & Sensor & 15:02:50.391 & 15:02:50.658 & 267 \\
+    3. & Sensor & 15:02:49.349 & 15:02:49.603 & 254 \\
+    4. & Sensor & 15:02:48.291 & 15:02:48.549 & 258 \\
+    5. & Sensor & 15:02:47.227 & 15:02:47.492 & 265 \\
+  \end{tblr}
+\end{table}
+
+\subsection{Pengujian Performa secara \textit{Direct} dan \textit{Multihop}}
+Pengujian LoRa digunakan untuk mengetahui kinerja dari modul LoRa dan seberapa jauh jangkauan antara LoRa node dengan LoRa relay dan LoRa gateway dapat saling berkomunikasi.
+
+Skema pengujian dilakukan beberapa kali secara outdoor dengan jarak antara LoRa node dan LoRa gateway sejauh 50m, 100m, 150m, 200m \textit{Line of Sight} dan \textit{Non-Line of Sight}. Pengujian dilakukan dengan mengirimkan data sensor yang dikirimkan ke LoRa gateway. Hasil pengujian disajikan dalam table berikut.
+
+\begin{table}[H]
+  \centering
+  \caption{Pengukuran RSSI berdasarkan Jarak dalam kondisi LOS}
+  \label{tab:4.6-1}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[10,c,m] X[17,c,m] X[15,c,m] X[20,c,m] X[10,c,m] X[19,c,m] X[17,c,m]}, hlines, vlines}
+    \textbf{\textbf{No}} & \textbf{\textbf{Jarak (m)}} & \textbf{\textbf{RSSI Direct (dBm)}} & \textbf{\textbf{SNR Direct (dB)}} & \textbf{\textbf{Kualitas Link Direct}} & \textbf{\textbf{Relay}} & \textbf{\textbf{RSSI Multihop (dBm)}} & \textbf{\textbf{SNR Multihop (dB)}} \\
+    1. & 50 & $-$66 & 12,4 & Excellent & OFF & -- & -- \\
+    2. & 100 & $-$87 & 11,6 & Good & OFF & -- & -- \\
+    3. & 150 & $-$94 & 12,0 & Fair & OFF & -- & -- \\
+    4. & 200 & $-$103 & 12,0 & Weak & ON & $-$71 & $\approx$ 12* \\
+  \end{tblr}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Pengukuran RSSI berdasarkan Jarak dalam kondisi NLOS}
+  \label{tab:4.6-2}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[10,c,m] X[17,c,m] X[15,c,m] X[20,c,m] X[10,c,m] X[19,c,m] X[17,c,m]}, hlines, vlines}
+    \textbf{\textbf{No}} & \textbf{\textbf{Jarak (m)}} & \textbf{\textbf{RSSI Direct (dBm)}} & \textbf{\textbf{SNR Direct (dB)}} & \textbf{\textbf{Kualitas Link Direct}} & \textbf{\textbf{Relay}} & \textbf{\textbf{RSSI Multihop (dBm)}} & \textbf{\textbf{SNR Multihop (dB)}} \\
+    1. & 50 & $-$105 & $-$1,1 & Fair & OFF & -- & -- \\
+    2. & 100 & $-$109 & $-$0,6 & Weak & ON & $-$81 & $\approx$ 12* \\
+    3. & 150 & $-$112 & $-$0,9 & Poor & ON & $-$98 & $\approx$ 12* \\
+    4. & 200 & -- & -- & Poor & ON & $-$104 & $\approx$ 12* \\
+  \end{tblr}
+\end{table}
+
+Keterangan: \textit{SNR Direct} adalah rata-rata sesi dari log \textit{gateway} (Tabel~\ref{tab:4.10}), sedangkan \textit{RSSI Direct} adalah nilai representatif hasil pembacaan langsung. \textit{SNR Multihop} (nilai bertanda bintang) tidak tercatat pada log sehingga bukan hasil pengukuran. Nilainya diestimasi dari \textit{RSSI Multihop} dengan $\text{SNR} = \text{RSSI} - N$, di mana $N = -117$ dBm adalah lantai derau penerima (\textit{bandwidth} 125 kHz, NF 6 dB), dan dibatasi sekitar 12 dB sesuai batas pelaporan \textit{SNR} modul yang teramati pada log (maksimum 13 dB). Tanda -- berarti tidak ada pembacaan.
+
+\subsection{Hasil Pengukuran RSSI dan SNR Berdasarkan Sesi Pengujian}
+Tabel~\ref{tab:4.6-1} dan \ref{tab:4.6-2} menyajikan nilai \textit{RSSI} representatif pada setiap jarak. Untuk melihat pengukuran secara lebih rinci, bagian ini menyajikan statistik seluruh paket yang diterima \textit{gateway} selama sesi pengujian. Setiap baris log adalah satu paket yang diterima dari \textit{node}. Data 200 m merupakan segmen akhir pada log sesi 150 m, yaitu setelah \textit{node} dipindahkan ke jarak 200 m. Segmen \textit{NLOS} 200 m hanya berisi 10 paket (68 detik), sehingga statistiknya belum kuat.
+
+\begin{table}[H]
+  \centering
+  \caption{Ringkasan Hasil Pengukuran \textit{RSSI} dan \textit{SNR} pada Setiap Jarak dan Kondisi}
+  \label{tab:4.10}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[8,c,m] X[8,c,m] X[8,c,m] X[9,c,m] X[16,c,m] X[12,c,m] X[14,c,m] X[12,c,m]}, hlines, vlines}
+    \textbf{Kondisi} & \textbf{Jarak (m)} & \textbf{N paket} & \textbf{Durasi (s)} & \textbf{RSSI rerata $\pm$ std (dBm)} & \textbf{RSSI min / maks} & \textbf{SNR rerata $\pm$ std (dB)} & \textbf{SNR min / maks} \\
+    LOS & 50 & 104 & 109 & $-$79,4 $\pm$ 4,3 & $-$91 / $-$71 & 12,4 $\pm$ 0,5 & 11 / 13 \\
+    LOS & 100 & 91 & 98 & $-$91,2 $\pm$ 4,5 & $-$110 / $-$84 & 11,6 $\pm$ 1,8 & 1 / 13 \\
+    LOS & 150 & 53 & 91 & $-$87,2 $\pm$ 3,2 & $-$103 / $-$84 & 12,0 $\pm$ 1,6 & 3 / 13 \\
+    LOS & 200 & 61 & 64 & $-$87,3 $\pm$ 1,4 & $-$95 / $-$85 & 12,0 $\pm$ 0,4 & 11 / 13 \\
+    NLOS & 50 & 457 & 1514 & $-$109,9 $\pm$ 3,6 & $-$115 / $-$89 & $-$1,1 $\pm$ 5,6 & $-$10 / 12 \\
+    NLOS & 100 & 256 & 447 & $-$108,7 $\pm$ 5,5 & $-$115 / $-$86 & $-$0,6 $\pm$ 7,0 & $-$10 / 13 \\
+    NLOS & 150 & 258 & 513 & $-$110,5 $\pm$ 4,1 & $-$115 / $-$95 & $-$0,9 $\pm$ 5,4 & $-$10 / 12 \\
+    NLOS & 200 & 10 & 68 & $-$111,8 $\pm$ 1,1 & $-$114 / $-$110 & $-$8,7 $\pm$ 1,2 & $-$10 / $-$6 \\
+  \end{tblr}
+\end{table}
+
+Pada kondisi \textit{LOS}, \textit{RSSI} rata-rata berada pada $-$79,4 sampai $-$91,2 dBm dengan \textit{SNR} sekitar 12 dB. Pada kondisi \textit{NLOS}, \textit{RSSI} rata-rata sudah mencapai $-$109 sampai $-$112 dBm bahkan pada jarak 50 m, dengan \textit{SNR} mendekati 0 dB pada 50 sampai 150 m dan $-$8,7 dB pada 200 m. Pada \textit{NLOS}, \textit{RSSI} hampir tidak berubah terhadap jarak karena nilainya sudah mendekati batas sensitivitas penerima. Pada \textit{LOS}, \textit{RSSI} 150 m ($-$87,2 dBm) dan 200 m ($-$87,3 dBm) hampir sama, dan keduanya lebih tinggi daripada 100 m ($-$91,2 dBm). Hal ini menunjukkan bahwa satu sesi pengukuran pada setiap jarak masih dipengaruhi kondisi sesaat seperti \textit{fading}, posisi antena, dan lingkungan, sehingga pengukuran berulang diperlukan untuk menegaskan tren.
+
+\begin{table}[H]
+  \centering
+  \caption{Proporsi Kelas Hasil Prediksi (\%) dan Perilaku Relay pada Setiap Pengukuran}
+  \label{tab:4.11}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[13,c,m] X[10,c,m] X[17,c,m] X[8,c,m] X[8,c,m] X[8,c,m] X[10,c,m] X[13,c,m] X[19,c,m]}, hlines, vlines}
+    \textbf{\textbf{Kondisi}} & \textbf{\textbf{Jarak (m)}} & \textbf{\textbf{Excellent}} & \textbf{\textbf{Good}} & \textbf{\textbf{Fair}} & \textbf{\textbf{Weak}} & \textbf{\textbf{Poor}} & \textbf{\textbf{Relay ON (\%)}} & \textbf{\textbf{Pergantian relay}} \\
+    LOS & 50 & 84,6 & 15,4 & 0,0 & 0,0 & 0,0 & 0,0 & 0 \\
+    LOS & 100 & 6,6 & 74,7 & 16,5 & 2,2 & 0,0 & 0,0 & 0 \\
+    LOS & 150 & 24,5 & 69,8 & 3,8 & 1,9 & 0,0 & 0,0 & 0 \\
+    LOS & 200 & 3,3 & 95,1 & 1,6 & 0,0 & 0,0 & 0,0 & 0 \\
+    NLOS & 50 & 0,2 & 0,2 & 29,5 & 28,2 & 41,8 & 67,8 & 26 \\
+    NLOS & 100 & 1,2 & 1,6 & 27,0 & 24,6 & 45,7 & 68,8 & 17 \\
+    NLOS & 150 & 0,0 & 0,8 & 20,2 & 45,0 & 34,1 & 74,8 & 16 \\
+    NLOS & 200 & 0,0 & 0,0 & 0,0 & 0,0 & 100,0 & 100,0 & 0 \\
+  \end{tblr}
+\end{table}
+
+Pada \textit{LOS}, relay tidak pernah aktif pada seluruh jarak walaupun sebagian kecil prediksi mencapai kelas Weak (0,9 sampai 2,2\%), karena \textit{hysteresis} menahan perubahan status oleh prediksi tunggal. Pada \textit{NLOS}, relay aktif pada 68 sampai 75\% pembacaan di jarak 50 sampai 150 m, dan pada seluruh 10 paket di jarak 200 m. Jumlah pergantian relay pada \textit{NLOS} (16 sampai 26 kali per sesi) mencerminkan sinyal yang berfluktuasi di sekitar batas kategori Weak.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=11.0cm]{assets/doc/meas_rssi_vs_distance.png}
+  \caption{RSSI terhadap Jarak pada Kondisi LOS dan NLOS (Garis Putus-putus: Batas Kategori RSSI)}
+  \label{fig:4.5}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=11.0cm]{assets/doc/meas_snr_vs_distance.png}
+  \caption{SNR terhadap Jarak pada Kondisi LOS dan NLOS}
+  \label{fig:4.6}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=11.0cm]{assets/doc/meas_boxplot.png}
+  \caption{Sebaran RSSI dan SNR Hasil Pengukuran pada Setiap Jarak dan Kondisi}
+  \label{fig:4.7}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=11.0cm]{assets/doc/meas_timeseries.png}
+  \caption{RSSI terhadap Waktu pada Setiap Jarak dan Kondisi (Area Oranye: Relay ON; Garis Terputus pada Jeda Pencatatan > 5 Detik)}
+  \label{fig:4.8}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=11.0cm]{assets/doc/meas_label_distribution.png}
+  \caption{Proporsi Kelas Kualitas Link Hasil Prediksi pada Setiap Pengukuran}
+  \label{fig:4.9}
+\end{figure}
+
+\subsection{Perbandingan Hasil Pengukuran dengan Teori}
+Hasil pengukuran dibandingkan dengan perhitungan teori untuk melihat seberapa jauh propagasi di lokasi pengujian menyimpang dari kondisi ideal. Rugi lintasan ruang bebas (\textit{free-space path loss}) dihitung dengan $\text{FSPL} = 20\log_{10}(d_{km}) + 20\log_{10}(f_{MHz}) + 32{,}44$, dan RSSI teori $= P_{tx} + G_t + G_r - \text{FSPL}$. Dengan $P_{tx} = 7$ dBm (daya pancar \textit{node} pada \textit{firmware} pengujian), $f = 868$ MHz, dan penguatan antena diasumsikan 0 dBi, RSSI teori adalah $-58{,}2$; $-64{,}2$; $-67{,}7$; dan $-70{,}2$ dBm pada 50, 100, 150, dan 200 m. Lantai derau penerima $N = -174 + 10\log_{10}(B) + NF = -117{,}0$ dBm ($B = 125$ kHz, $NF = 6$ dB) dan batas demodulasi \textit{SF7} sebesar $-7{,}5$ dB memberi sensitivitas $-124{,}5$ dBm. SNR teori dihitung sebagai RSSI dikurangi $N$.
+
+\begin{table}[H]
+  \centering
+  \caption{Perbandingan \textit{RSSI} dan \textit{SNR} Hasil Pengukuran dengan Teori Ruang Bebas}
+  \label{tab:4.12}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[8,c,m] X[8,c,m] X[10,c,m] X[10,c,m] X[9,c,m] X[9,c,m] X[9,c,m] X[14,c,m]}, hlines, vlines}
+    \textbf{Kondisi} & \textbf{Jarak (m)} & \textbf{RSSI ukur (dBm)} & \textbf{RSSI teori (dBm)} & \textbf{Selisih (dB)} & \textbf{SNR ukur (dB)} & \textbf{SNR teori (dB)} & \textbf{Margin di atas sensitivitas (dB)} \\
+    LOS & 50 & $-$79,4 & $-$58,2 & $-$21,2 & 12,4 & 58,8 & 45,1 \\
+    LOS & 100 & $-$91,2 & $-$64,2 & $-$27,0 & 11,6 & 52,8 & 33,3 \\
+    LOS & 150 & $-$87,2 & $-$67,7 & $-$19,5 & 12,0 & 49,3 & 37,3 \\
+    LOS & 200 & $-$87,3 & $-$70,2 & $-$17,1 & 12,0 & 46,8 & 37,2 \\
+    NLOS & 50 & $-$109,9 & $-$58,2 & $-$51,7 & $-$1,1 & 58,8 & 14,6 \\
+    NLOS & 100 & $-$108,7 & $-$64,2 & $-$44,5 & $-$0,6 & 52,8 & 15,8 \\
+    NLOS & 150 & $-$110,5 & $-$67,7 & $-$42,8 & $-$0,9 & 49,3 & 14,0 \\
+    NLOS & 200 & $-$111,8 & $-$70,2 & $-$41,6 & $-$8,7 & 46,8 & 12,7 \\
+  \end{tblr}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=11.0cm]{assets/doc/theory_vs_measured.png}
+  \caption{RSSI Hasil Pengukuran Dibandingkan dengan Teori Ruang Bebas dan Sensitivitas SF7}
+  \label{fig:4.10}
+\end{figure}
+
+RSSI terukur lebih rendah daripada teori ruang bebas, yaitu 17 sampai 27 dB pada \textit{LOS} dan 42 sampai 52 dB pada \textit{NLOS} (Tabel~\ref{tab:4.12}). Pada jarak yang sama, RSSI \textit{NLOS} lebih rendah 17,5 sampai 30,5 dB daripada \textit{LOS}, dan selisih inilah yang menggambarkan redaman tambahan akibat halangan. Selisih pada \textit{LOS} wajar karena teori ruang bebas mengabaikan antena yang rendah dan dekat tanah, vegetasi padi, rugi kabel dan konektor, serta ketidaksesuaian polarisasi. Pada \textit{NLOS}, dinding beton menambah redaman puluhan dB sehingga RSSI hanya 12,7 sampai 15,8 dB di atas sensitivitas dan hampir tidak berubah terhadap jarak. SNR teori (47 sampai 59 dB) jauh melebihi SNR terukur pada \textit{LOS} (sekitar 12 dB) karena nilai SNR yang dilaporkan modul terbatas pada kisaran 12 sampai 13 dB. Dengan demikian SNR \textit{LOS} yang datar tidak berarti kualitas link pada setiap jarak sama.
+
+\subsection{Pengujian Integrasi Sistem}
+Pada pengujian ini, fokus utama adalah pada pengujian sistem. Membuktikan bahwa data yang dikirim oleh sensor sesuai dengan data yang diterima oleh gateway atau yang masuk ke dalam database. Adapun dibawah ini ada tabel yang menunjukkan pengujian data dari sensor dan database.
+
+\begin{table}[H]
+  \centering
+  \caption{Perbandingan data \textit{temperature}}
+  \label{tab:4.3-2}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[19,c,m] X[20,c,m] X[15,c,m] X[9,c,m]}, hlines, vlines}
+    \SetCell[r=2,c=1]{c} \textbf{\textbf{No}} & \SetCell[r=2,c=1]{c} \textbf{\textbf{Waktu Pengiriman}} & \SetCell[r=1,c=3]{c} \textbf{\textbf{Temperature (}\textdegree{}C\textbf{)}} &  &  \\
+     &  & \textbf{Sensor} & \textbf{\textit{Database}} & \textbf{Alat ukur} \\
+    1. & 15:02:47 & 30.49 & 30.49 & 31 \\
+    2. & 15:02:48 & 30.47 & 30.47 & 31 \\
+    3. & 15:02:49 & 30.5 & 30.5 & 31 \\
+    4. & 15:02:50 & 30.45 & 30.45 & 31 \\
+    5. & 15:02:51 & 30.49 & 30.49 & 31 \\
+  \end{tblr}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Perbandingan data \textit{humidity}}
+  \label{tab:4.4-3}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[19,c,m] X[15,c,m] X[15,c,m] X[9,c,m]}, hlines, vlines}
+    \SetCell[r=2,c=1]{c} \textbf{\textbf{No}} & \SetCell[r=2,c=1]{c} \textbf{\textbf{Waktu Pengiriman}} & \SetCell[r=1,c=3]{c} \textbf{\textbf{Humidity (\%)}} &  &  \\
+     &  & \textbf{Sensor} & \textbf{\textit{Database}} & \textbf{Alat ukur} \\
+    1. & 15:02:47 & 67 & 67 & 67 \\
+    2. & 15:02:48 & 67 & 67 & 67 \\
+    3. & 15:02:49 & 67 & 67 & 67 \\
+    4. & 15:02:50 & 65 & 65 & 65 \\
+    5. & 15:02:51 & 67 & 67 & 67 \\
+  \end{tblr}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Perbandingan data \textit{pH}}
+  \label{tab:4.5-2}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[19,c,m] X[11,c,m] X[15,c,m] X[9,c,m]}, hlines, vlines}
+    \SetCell[r=2,c=1]{c} \textbf{\textbf{No}} & \SetCell[r=2,c=1]{c} \textbf{\textbf{Waktu Pengiriman}} & \SetCell[r=1,c=3]{c} \textbf{\textbf{pH}} &  &  \\
+     &  & \textbf{Sensor} & \textbf{\textit{Database}} & \textbf{Alat ukur} \\
+    1. & 15:02:47 & 7.12 & 7.12 & 7.12 \\
+    2. & 15:02:48 & 7.18 & 7.18 & 7.18 \\
+    3. & 15:02:49 & 7.08 & 7.08 & 7.08 \\
+    4. & 15:02:50 & 7.14 & 7.14 & 7.14 \\
+    5. & 15:02:51 & 7.12 & 7.12 & 7.12 \\
+  \end{tblr}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Perbandingan data \textit{nitrogen}}
+  \label{tab:4.6-3}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[19,c,m] X[15,c,m] X[15,c,m] X[9,c,m]}, hlines, vlines}
+    \SetCell[r=2,c=1]{c} \textbf{\textbf{No}} & \SetCell[r=2,c=1]{c} \textbf{\textbf{Waktu Pengiriman}} & \SetCell[r=1,c=3]{c} \textbf{\textbf{Nitrogen (ppm)}} &  &  \\
+     &  & \textbf{Sensor} & \textbf{\textit{Database}} & \textbf{Alat ukur} \\
+    1. & 15:02:47 & 29 & 29 & 29 \\
+    2. & 15:02:48 & 29 & 29 & 29 \\
+    3. & 15:02:49 & 29 & 29 & 29 \\
+    4. & 15:02:50 & 29 & 29 & 29 \\
+    5. & 15:02:51 & 29 & 29 & 29 \\
+  \end{tblr}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Perbandingan data \textit{phosphorus}}
+  \label{tab:4.7}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[19,c,m] X[19,c,m] X[15,c,m] X[9,c,m]}, hlines, vlines}
+    \SetCell[r=2,c=1]{c} \textbf{\textbf{No}} & \SetCell[r=2,c=1]{c} \textbf{\textbf{Waktu Pengiriman}} & \SetCell[r=1,c=3]{c} \textbf{\textbf{Phosphorus (ppm)}} &  &  \\
+     &  & \textbf{Sensor} & \textbf{\textit{Database}} & \textbf{Alat ukur} \\
+    1. & 15:02:47 & 41 & 41 & 41 \\
+    2. & 15:02:48 & 41 & 41 & 41 \\
+    3. & 15:02:49 & 41 & 41 & 41 \\
+    4. & 15:02:50 & 41 & 41 & 41 \\
+    5. & 15:02:51 & 41 & 41 & 41 \\
+  \end{tblr}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Perbandingan data \textit{potassium}}
+  \label{tab:4.8}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[19,c,m] X[17,c,m] X[15,c,m] X[9,c,m]}, hlines, vlines}
+    \SetCell[r=2,c=1]{c} \textbf{\textbf{No}} & \SetCell[r=2,c=1]{c} \textbf{\textbf{Waktu Pengiriman}} & \SetCell[r=1,c=3]{c} \textbf{\textbf{Potassium (ppm)}} &  &  \\
+     &  & \textbf{Sensor} & \textbf{\textit{Database}} & \textbf{Alat ukur} \\
+    1. & 15:02:47 & 82 & 82 & 82 \\
+    2. & 15:02:48 & 82 & 82 & 82 \\
+    3. & 15:02:49 & 82 & 82 & 82 \\
+    4. & 15:02:50 & 82 & 82 & 82 \\
+    5. & 15:02:51 & 82 & 82 & 82 \\
+  \end{tblr}
+\end{table}
+
+Dari data tabel diatas dapat diketahui bahwa nilai data yang dikirim oleh sensor dan masuk ke database ialah sama, jadi tidak ada perubahan data disaat proses pengiriman data.
+
+\subsection{Validasi Model dengan Perhitungan Manual}
+Untuk memastikan keluaran program sesuai dengan teori, seluruh tahap dihitung ulang secara manual tanpa memanggil fungsi prediksi, yaitu perhitungan fitur selisih, standarisasi, penelusuran pohon keputusan node demi node, perhitungan \textit{Gini impurity}, metrik evaluasi, dan logika \textit{hysteresis}. Hasil perhitungan manual kemudian dibandingkan dengan keluaran program.
+
+Pada setiap node, pohon membandingkan satu fitur terstandarisasi z dengan ambang $\theta$: jika z $\leq$ $\theta$ menuju anak kiri, jika tidak menuju anak kanan, hingga mencapai daun. Prediksi adalah kelas dengan proporsi terbesar pada daun tersebut. Sebagai contoh, sampel berlabel Excellent dengan \textit{RSSI} (t\textsubscript{2}, t\textsubscript{1}, t\textsubscript{0}) = $-$79, $-$76, $-$75 dBm dan \textit{SNR} = 6, 9, 8 dB dihitung sebagai berikut. Selisih: $\Delta$RSSI\textsubscript{1} = $-$76 $-$ ($-$79) = 3 dan $\Delta$RSSI\textsubscript{2} = $-$75 $-$ ($-$76) = 1. Standarisasi: RSSI(t\textsubscript{0}) = ($-$75 $-$ ($-$84,94)) / 25,37 = 0,392 dan SNR(t\textsubscript{0}) = (8 $-$ 1,23) / 7,62 = 0,888. Penelusuran: node 0 (RSSI(t\textsubscript{0}) = 0,392 > $-$0,339, kanan) $\rightarrow$ node 92 (SNR(t\textsubscript{0}) = 0,888 > 0,764, kanan) $\rightarrow$ node 150 (RSSI(t\textsubscript{0}) $\leq$ 0,606, kiri) $\rightarrow$ node 151 (> 0,066, kanan) $\rightarrow$ node 161 (SNR(t\textsubscript{0}) $\leq$ 1,052, kiri) $\rightarrow$ node 162 ($\Delta$RSSI\textsubscript{1} = 0,822 > 0,277, kanan) $\rightarrow$ daun 166 dengan proporsi Excellent 0,676 dan Good 0,324. Prediksi manual adalah Excellent, sama dengan program.
+
+\begin{table}[H]
+  \centering
+  \caption{Contoh Perhitungan Manual Lima Sampel Data Uji}
+  \label{tab:4.13}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[17,c,m] X[17,c,m] X[16,c,m] X[9,c,m] X[8,c,m] X[17,c,m] X[17,c,m] X[10,c,m]}, hlines, vlines}
+    \textbf{\textbf{Aktual}} & \textbf{\textbf{RSSI (t\textsubscript{2}, t\textsubscript{1}, t\textsubscript{0})}} & \textbf{\textbf{SNR (t\textsubscript{2}, t\textsubscript{1}, t\textsubscript{0})}} & \textbf{\textbf{$\Delta$RSSI 1, 2}} & \textbf{\textbf{$\Delta$SNR 1, 2}} & \textbf{\textbf{Prediksi manual}} & \textbf{\textbf{Prediksi program}} & \textbf{\textbf{Cocok}} \\
+    Excellent & $-$79, $-$76, $-$75 & 6, 9, 8 & 3, 1 & 3, $-$1 & Excellent & Excellent & Ya \\
+    Good & $-$96, $-$94, $-$87 & 3, 2, 3 & 2, 7 & $-$1, 1 & Good & Good & Ya \\
+    Fair & $-$86, $-$91, $-$88 & 2, $-$3, $-$5 & $-$5, 3 & $-$5, $-$2 & Fair & Fair & Ya \\
+    Weak & $-$107, $-$112, $-$108 & $-$4, $-$4, $-$4 & $-$5, 4 & 0, 0 & Poor & Weak & Ya \\
+    Poor & $-$134, $-$133, $-$134 & $-$9, $-$9, $-$11 & 1, $-$1 & 0, $-$2 & Poor & Poor & Ya \\
+  \end{tblr}
+\end{table}
+
+Penelusuran manual juga diterapkan pada seluruh 1.710 data uji, dan hasilnya sama dengan keluaran program pada 1.710 dari 1.710 sampel (100\%).
+
+\textit{Gini impurity} suatu node dengan proporsi kelas p\textsubscript{k} dihitung dengan G = 1 $-$ $\Sigma$ p\textsubscript{k}². Pada root (6.840 sampel) diperoleh G = 0,7887, sama dengan nilai yang tersimpan pada model. Root memisahkan data pada RSSI(t\textsubscript{0}) $\leq$ $-$0,339 (terstandarisasi), dengan \textit{Gini} tertimbang kedua anak sebesar 0,6578, sehingga \textit{information gain} = 0,7887 $-$ 0,6578 = 0,1309.
+
+\begin{table}[H]
+  \centering
+  \caption{\textit{Confusion Matrix} Data Uji (Baris: Aktual, Kolom: Prediksi)}
+  \label{tab:4.14}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[17,c,m] X[17,c,m] X[8,c,m] X[8,c,m] X[8,c,m] X[8,c,m]}, hlines, vlines}
+    \textbf{\textbf{Aktual \textbackslash{} Prediksi}} & \textbf{\textbf{Excellent}} & \textbf{\textbf{Good}} & \textbf{\textbf{Fair}} & \textbf{\textbf{Weak}} & \textbf{\textbf{Poor}} \\
+    Excellent & 315 & 51 & 0 & 0 & 0 \\
+    Good & 26 & 397 & 57 & 1 & 0 \\
+    Fair & 0 & 65 & 233 & 34 & 0 \\
+    Weak & 0 & 3 & 46 & 205 & 36 \\
+    Poor & 0 & 0 & 1 & 31 & 209 \\
+  \end{tblr}
+\end{table}
+
+Dari \textit{confusion matrix} pada Tabel~\ref{tab:4.14}, akurasi dihitung sebagai jumlah diagonal dibagi jumlah seluruh sampel, yaitu 1.359 / 1.710 = 0,7947. Untuk setiap kelas, \textit{Precision} = TP / (TP + FP), \textit{Recall} = TP / (TP + FN), dan \textit{F1-Score} = 2PR / (P + R). Sebagai contoh, kelas Weak memiliki TP = 205, FP = 66, dan FN = 85, sehingga \textit{Precision} = 205 / 271 = 0,756, \textit{Recall} = 205 / 290 = 0,707, dan \textit{F1-Score} = 0,731. Seluruh kelas ditampilkan pada Tabel~\ref{tab:4.15}, dengan rata-rata makro \textit{F1-Score} 0,795 yang sama dengan keluaran \textit{scikit-learn}.
+
+\begin{table}[H]
+  \centering
+  \caption{Metrik Evaluasi per Kelas yang Dihitung Manual}
+  \label{tab:4.15}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[17,c,m] X[7,c,m] X[7,c,m] X[7,c,m] X[13,c,m] X[17,c,m] X[11,c,m] X[15,c,m]}, hlines, vlines}
+    \textbf{\textbf{Kelas}} & \textbf{\textbf{TP}} & \textbf{\textbf{FP}} & \textbf{\textbf{FN}} & \textbf{\textbf{Support}} & \textbf{\textbf{Precision}} & \textbf{\textbf{Recall}} & \textbf{\textbf{F1-Score}} \\
+    Excellent & 315 & 26 & 51 & 366 & 0,924 & 0,861 & 0,891 \\
+    Good & 397 & 119 & 84 & 481 & 0,769 & 0,825 & 0,796 \\
+    Fair & 233 & 104 & 99 & 332 & 0,691 & 0,702 & 0,697 \\
+    Weak & 205 & 66 & 85 & 290 & 0,756 & 0,707 & 0,731 \\
+    Poor & 209 & 36 & 32 & 241 & 0,853 & 0,867 & 0,860 \\
+    Rata-rata makro &  &  &  & 1710 & 0,799 & 0,792 & 0,795 \\
+  \end{tblr}
+\end{table}
+
+Logika \textit{hysteresis} (H = 2) juga dihitung manual. Relay berganti status hanya setelah dua prediksi berturut-turut dengan label yang sama pada arah baru (Weak dan Poor menghendaki relay ON). Tabel~\ref{tab:4.16} menunjukkan bahwa relay beralih ke ON pada prediksi Weak kedua yang berurutan (t = 5), tetap ON saat Weak diikuti Good (t = 6), dan status hasil hitung manual sama dengan program pada seluruh langkah.
+
+\begin{table}[H]
+  \centering
+  \caption{Jejak Perhitungan Manual \textit{Hysteresis} (H = 2) Dibandingkan dengan Program}
+  \label{tab:4.16}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[7,c,m] X[15,c,m] X[8,c,m] X[11,c,m] X[12,c,m] X[13,c,m]}, hlines, vlines}
+    \textbf{\textbf{t}} & \textbf{\textbf{Prediksi}} & \textbf{\textbf{Arah}} & \textbf{\textbf{Streak}} & \textbf{\textbf{Relay manual}} & \textbf{\textbf{Relay program}} \\
+    1 & Fair & OFF & 0 & OFF & OFF \\
+    2 & Weak & ON & 1 & OFF & OFF \\
+    3 & Poor & ON & 1 & OFF & OFF \\
+    4 & Weak & ON & 1 & OFF & OFF \\
+    5 & Weak & ON & 0 & ON & ON \\
+    6 & Good & OFF & 1 & ON & ON \\
+    7 & Weak & ON & 0 & ON & ON \\
+    8 & Weak & ON & 0 & ON & ON \\
+    9 & Poor & ON & 0 & ON & ON \\
+    10 & Poor & ON & 0 & ON & ON \\
+    11 & Good & OFF & 1 & ON & ON \\
+    12 & Fair & OFF & 1 & ON & ON \\
+    13 & Good & OFF & 1 & ON & ON \\
+  \end{tblr}
+\end{table}
+
+Pengaruh \textit{hysteresis} terhadap stabilitas relay diuji dengan simulasi 300 sesi bertipe \textit{noisy borderline}, yaitu sinyal yang berada tepat di sekitar batas kategori dengan derau tinggi. Hasilnya pada Tabel~\ref{tab:hyst-stab} dan Gambar~\ref{fig:hyst-stab}: \textit{hysteresis} $H = 2$ menurunkan pergantian relay dari 2,69 menjadi 1,27 kali per sesi (turun 53\%), dan $H = 3$ menjadi 0,83 kali per sesi.
+
+\begin{table}[H]
+  \centering
+  \caption{Pergantian Relay per Sesi pada Skenario Sinyal \textit{Borderline} ($H = 1$ Berarti Tanpa \textit{Hysteresis})}
+  \label{tab:hyst-stab}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tblr}{width=\linewidth, colspec={X[10,c,m] X[14,c,m] X[12,c,m] X[10,c,m]}, hlines, vlines}
+    \textbf{\textit{Hysteresis} $H$} & \textbf{Rata-rata pergantian per sesi} & \textbf{Simpangan baku} & \textbf{Penurunan (\%)} \\
+    1 & 2,69 & 2,53 & 0 \\
+    2 & 1,27 & 1,29 & 53 \\
+    3 & 0,83 & 0,83 & 69 \\
+  \end{tblr}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=12.5cm]{assets/doc/hysteresis_stability.png}
+  \caption{Pengaruh Nilai \textit{Hysteresis} terhadap Jumlah Pergantian Relay per Sesi}
+  \label{fig:hyst-stab}
+\end{figure}
+
+\section{ANALISIS HASIL EKSPERIMEN}
+Berdasarkan seluruh hasil eksperimen, analisis berikut diarahkan untuk menjawab permasalahan utama penelitian, yaitu apakah klasifikasi kualitas link berbasis Decision Tree dapat dipakai sebagai dasar keputusan aktivasi relay pada jaringan LoRa multihop.
+
+Pertama, dataset pelatihan terdiri atas 8.550 baris sintetis yang mencakup seluruh kategori kualitas link, yaitu \textit{Excellent} (21,4\%), \textit{Good} (28,1\%), \textit{Fair} (19,4\%), \textit{Weak} (17,0\%), dan \textit{Poor} (14,1\%). Komposisi yang cukup merata membuat model tidak condong ke kategori tertentu.
+
+Kedua, model Decision Tree dengan max\_depth = 7 mencapai akurasi 79,47\% dan F1-Score makro 0,795 pada data uji. Hasil ini telah diverifikasi dengan perhitungan manual: penelusuran pohon secara manual sama dengan keluaran program pada 1.710 dari 1.710 sampel. Bila ditinjau sebagai keputusan relay (ON untuk Weak dan Poor), 1.625 dari 1.710 sampel (95,0\%) benar. Dari 531 sampel yang seharusnya relay ON, 50 (9,4\%) diprediksi OFF, dan dari 1.179 sampel yang seharusnya OFF, 35 (3,0\%) diprediksi ON. Angka ini dihitung per prediksi, sebelum hysteresis.
+
+Ketiga, fitur RSSI$(t_0)$ dan SNR$(t_0)$ menyumbang 96,9\% kepentingan fitur, sedangkan seluruh fitur selisih hanya sekitar 2,6\%. Artinya prediksi model sangat bergantung pada pembacaan terkini. Pengujian pada 300 sesi simulasi yang memburuk bertahap menunjukkan selisih waktu aktivasi relay antara sistem berbasis model dan sistem reaktif yang memakai aturan kategori pada pembacaan saat ini rata-rata sekitar 0 paket (model lebih awal pada sekitar 27\% sesi, sama pada 46\%, dan lebih lambat pada 27\%). Karena itu keunggulan waktu aktivasi (proaktif) belum terbukti pada penelitian ini. Kontribusi yang dapat dibuktikan adalah klasifikasi kualitas link yang konsisten dan keputusan relay yang stabil: \textit{hysteresis} $H = 2$ menurunkan pergantian relay sebesar 53\% pada sinyal yang berfluktuasi di sekitar batas kategori.
+
+Keterbatasan penelitian ini adalah sebagai berikut. Pertama, dataset pelatihan bersifat sintetis dan labelnya dibentuk dari aturan pada Tabel~\ref{tab:4.9}, sehingga akurasi 79,47\% mengukur kemampuan model menirukan aturan tersebut, bukan akurasi pada kondisi lapangan. Kedua, data latih dan data uji dibagi per baris sehingga baris dari sesi yang sama dapat berada pada kedua himpunan dan akurasi cenderung optimistis. Ketiga, pengukuran lapangan baru mencakup satu sesi pada setiap jarak, dan segmen \textit{NLOS} 200 m hanya berisi 10 paket. Sebagai langkah lanjutan, diperlukan pengukuran berulang pada berbagai jarak dan kondisi, pembagian data per sesi, serta pengukuran \textit{packet delivery ratio} dengan nomor urut paket.
+

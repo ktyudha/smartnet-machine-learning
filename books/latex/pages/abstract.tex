@@ -1,0 +1,40 @@
+%============================================================
+% HALAMAN ABSTRACT  (halaman iv)
+%============================================================
+\cleardoublepage
+\chapter*{ABSTRACT}
+\addcontentsline{toc}{chapter}{ABSTRACT}
+\thispagestyle{fancy}
+
+\textit{LoRa networks are widely used to monitor agricultural land, but their link quality
+  changes with distance and obstacles, so a static relay activation mechanism is inefficient.
+  This research asks how link quality can be classified from RSSI and SNR values and then used
+  as the basis for a stable relay activation decision in a multihop LoRa network.}
+
+\textit{This research proposes a Decision Tree model that predicts the link quality category of
+  the next reading, namely Excellent, Good, Fair, Weak, or Poor, from the last three RSSI and
+  SNR readings together with four difference features. The Weak and Poor categories call for an
+  active relay, and changes in relay state are damped by hysteresis so that the relay switches
+  only after two consecutive predictions agree on the same direction. The model is trained on
+  8,550 rows of a synthetic dataset calibrated from field data, with labels based on RSSI
+  thresholds corrected by SNR. A gateway built on a Raspberry Pi and a RAK3172 module receives
+  data from the node and the relay, forwards it to a server over MQTT, and sends relay commands.
+  The system is tested by measuring RSSI and SNR at distances from 50 to 200 m under line of
+  sight and non-line of sight conditions, and the model implementation is validated by manual
+  calculation.}
+
+\textit{The model with a maximum depth of 7 reaches an accuracy of 79.47\% and a macro F1-score
+  of 0.795 on the test data. Manual tree traversal gives the same prediction for 1,710 of 1,710
+  samples, and 95.0\% of the predictions are correct when viewed as relay decisions. Hysteresis
+  with $H = 2$ reduces relay switching by 53\%, from 2.69 to 1.27 switches per session. An
+  activation-time advantage over a reactive system is not proven because 96.9\% of the model
+  depends on the current reading. In the field measurements, the mean RSSI under line of sight
+  ranges from $-79.4$ to $-91.2$ dBm, while under non-line of sight it ranges from $-108.7$ to
+  $-111.8$ dBm. Because the training data are synthetic, this accuracy does not yet represent
+  field conditions.}
+
+\vspace{0.5cm}
+\noindent\textbf{Keywords}
+
+\noindent LoRa, multihop, link quality, Decision Tree, RSSI, SNR, hysteresis, relay
+activation
