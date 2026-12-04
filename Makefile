@@ -45,3 +45,13 @@ p2p-listen:
 .PHONY: p2p-send
 p2p-send:
 	python3 scripts/p2p_pingpong.py send "$(MSG)"
+
+.PHONY: p2p-chat
+p2p-chat:
+	python3 scripts/p2p_pingpong.py chat $(ARGS)
+
+# Pakai library LoRa proyek ini (frame beralamat). Contoh: make lora-chat TO=2 ARGS="--every 5"
+TO ?= 2
+.PHONY: lora-chat
+lora-chat:
+	python3 -m src.lora.chat --to $(TO) $(ARGS)

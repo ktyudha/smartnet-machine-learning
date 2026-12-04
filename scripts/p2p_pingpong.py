@@ -7,9 +7,13 @@ parameter radio sama. Jalankan dari root repo:
     python scripts/p2p_pingpong.py pong            # dengar, balas "PONG ..."
     python scripts/p2p_pingpong.py listen          # dengar saja
     python scripts/p2p_pingpong.py send "halo"     # kirim sekali
+    python scripts/p2p_pingpong.py chat            # terima terus + ketik untuk kirim
+    python scripts/p2p_pingpong.py chat --every 5  # + kirim "AUTO n" tiap 5 detik
 """
 import argparse
 import os
+import queue
+import threading
 import time
 
 import serial
@@ -69,9 +73,85 @@ class RAK3172:
         return None
 
 
+class Chat:
+    """Terima terus-menerus di thread latar, kirim kapan saja (stdin / periodik)."""
+
+    def __init__(self, r):
+        self.r, self.q, self.tx = r, queue.Queue(), threading.Lock()
+        self.run = True
+
+    def _reader(self):
+        while self.run:
+            line = self.r.ser.readline().decode(errors="ignore").strip()
+            if line.startswith("+EVT:RXP2P:"):
+                parts = line.split(":")
+                if len(parts) >= 5:
+                    txt = bytes.fromhex(parts[4]).decode(errors="replace")
+                    print(f"\r<< rssi={parts[2]} snr={parts[3]} '{txt}'")
+            elif line == "OK" or "ERROR" in line or line.startswith("+EVT:TXP2P"):
+                self.q.put(line)
+
+    def _cmd(self, cmd, until=("OK",), wait=5.0):
+        while not self.q.empty():
+            self.q.get_nowait()
+        self.r.ser.write((cmd + "\r\n").encode())
+        end = time.time() + wait
+        while time.time() < end:
+            try:
+                line = self.q.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            if "ERROR" in line:
+                print(f"!! {cmd}: {line}")
+                return False
+            if any(line.startswith(u) for u in until):
+                return True
+        print(f"!! {cmd}: timeout")
+        return False
+
+    def _wait_tx(self, wait=5.0):
+        end = time.time() + wait
+        while time.time() < end:
+            try:
+                if self.q.get(timeout=0.2).startswith("+EVT:TXP2P"):
+                    return
+            except queue.Empty:
+                pass
+
+    def send(self, text):
+        with self.tx:  # stop RX -> TX -> RX lagi
+            self._cmd("AT+PRECV=0")
+            if self._cmd(f"AT+PSEND={text.encode().hex()}"):
+                self._wait_tx()
+                print(f">> '{text}'")
+            # modul otomatis kembali RX setelah TX; "AT_BUSY_ERROR" = sudah RX
+            self.r.ser.write(b"AT+PRECV=65534\r\n")
+
+    def start(self, every=0):
+        threading.Thread(target=self._reader, daemon=True).start()
+        self._cmd("AT+PRECV=65534")
+        print("Siap. Ketik pesan + Enter untuk kirim, Ctrl-C keluar.")
+        if every:
+            def auto():
+                n = 0
+                while self.run:
+                    time.sleep(every)
+                    n += 1
+                    self.send(f"AUTO {n}")
+            threading.Thread(target=auto, daemon=True).start()
+        try:
+            while True:
+                msg = input()
+                if msg.strip():
+                    self.send(msg)
+        except (KeyboardInterrupt, EOFError):
+            self.run = False
+            self.r.ser.write(b"AT+PRECV=0\r\n")
+
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("mode", choices=["ping", "pong", "listen", "send"])
+    p.add_argument("mode", choices=["ping", "pong", "listen", "send", "chat"])
     p.add_argument("text", nargs="?", default="halo")
     p.add_argument("--port", default=os.getenv("LORA_SERIAL_PORT"))
     e = lambda k, d: int(os.getenv(k, d))
@@ -81,12 +161,15 @@ def main():
     p.add_argument("--cr", type=int, default=e("LORA_CODING_RATE", 0))  # 0=4/5
     p.add_argument("--pre", type=int, default=e("LORA_PREAMBLE", 8))
     p.add_argument("--pwr", type=int, default=e("LORA_TX_POWER", 20))
+    p.add_argument("--every", type=float, default=0, help="chat: kirim otomatis tiap N detik")
     a = p.parse_args()
 
     r = RAK3172(a.port)
     r.setup(a.freq, a.sf, a.bw, a.cr, a.pre, a.pwr)
 
-    if a.mode == "send":
+    if a.mode == "chat":
+        Chat(r).start(a.every)
+    elif a.mode == "send":
         r.send(a.text)
     elif a.mode == "ping":
         n = 0
