@@ -28,3 +28,20 @@ freeze:
 .PHONY: clean
 clean:
 	rm -rf $(VENV)
+
+# --- LoRa P2P mentah (ping-pong) ---
+.PHONY: p2p-ping
+p2p-ping:
+	python3 scripts/p2p_pingpong.py ping
+
+.PHONY: p2p-pong
+p2p-pong:
+	python3 scripts/p2p_pingpong.py pong
+
+.PHONY: p2p-listen
+p2p-listen:
+	python3 scripts/p2p_pingpong.py listen
+
+.PHONY: p2p-send
+p2p-send:
+	python3 scripts/p2p_pingpong.py send "$(MSG)"
